@@ -81,6 +81,8 @@
   .lib-grid { grid-template-columns: repeat(2, 1fr); }
   .stats-grid, .team-grid { grid-template-columns: repeat(2, 1fr); }
   .detail-cols { gap: 32px; }
+  /* Thẻ giá trị About: 3 cột ở tablet ngang bị chật, gập thành 1 cột sớm */
+  .values-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
   /* Trang chi tiết: hai cột tính năng/cấu hình gập 1 cột */
