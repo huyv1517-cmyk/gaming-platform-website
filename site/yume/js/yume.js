@@ -171,6 +171,87 @@ function makePetalSprite(size) {
 }
 const spritePetals = [makePetalSprite(20), makePetalSprite(32), makePetalSprite(48)];
 
+/* Sprite mây tích điện MỀM: cụm puff radial-gradient 3 tông
+   (đáy tint / thân / đỉnh bắt nắng), alpha tan về 0 ở rìa nên
+   KHÔNG còn viền đĩa như khi chồng ellipse phẳng. Vẽ sẵn 3
+   biến thể ngày / hoàng hôn / đêm để crossfade theo thời khắc. */
+function makeCloudSprite(shade, body, top) {
+  const c = makeSpriteCanvas(480, 320), g = c.getContext("2d");
+  const puffs = [
+    [110, 218, 62], [180, 228, 74], [255, 230, 80], [330, 226, 72], [392, 216, 58],
+    [205, 168, 62], [272, 158, 68], [330, 176, 54],
+    [238, 112, 50], [286, 96, 40]
+  ];
+  const puff = (x, y, r, col, a) => {
+    const grad = g.createRadialGradient(x, y - r * 0.18, r * 0.1, x, y, r);
+    grad.addColorStop(0, `rgba(${col},${a})`);
+    grad.addColorStop(0.55, `rgba(${col},${a * 0.55})`);
+    grad.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  for (const [x, y, r] of puffs) puff(x, y + r * 0.34, r * 1.12, shade, 0.75);
+  for (const [x, y, r] of puffs) puff(x, y, r, body, 0.88);
+  for (const [x, y, r] of puffs) puff(x - r * 0.16, y - r * 0.3, r * 0.62, top, 0.8);
+  return c;
+}
+const spriteClouds = {
+  day: makeCloudSprite("148,172,219", "255,255,255", "255,255,255"),
+  sunset: makeCloudSprite("146,102,168", "255,196,186", "255,232,196"),
+  night: makeCloudSprite("22,26,54", "86,96,140", "168,182,220")
+};
+
+/* Sprite chùm hoa anh đào MỀM (blossom cluster): puff radial
+   3 tông hồng + điểm sáng, rìa tan hoàn toàn — thay các vòng
+   tròn alpha phẳng vốn lộ viền đĩa/bong bóng. Có bản ngày và
+   bản đêm (tím sẫm) để crossfade. */
+function makeBlossomSprite(pal, seed) {
+  const c = makeSpriteCanvas(180, 180), g = c.getContext("2d");
+  let sd = seed;
+  const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const puff = (x, y, r, col, a) => {
+    const grad = g.createRadialGradient(x, y, 1, x, y, r);
+    grad.addColorStop(0, `rgba(${col},${a})`);
+    grad.addColorStop(0.6, `rgba(${col},${a * 0.6})`);
+    grad.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  for (let i = 0; i < 9; i++) {
+    const ang = rnd() * 6.28, dist = rnd() * 42;
+    puff(90 + Math.cos(ang) * dist, 94 + Math.sin(ang) * dist * 0.8, 30 + rnd() * 22, pal[0], 0.85);
+  }
+  for (let i = 0; i < 10; i++) {
+    const ang = rnd() * 6.28, dist = rnd() * 46;
+    puff(90 + Math.cos(ang) * dist, 90 + Math.sin(ang) * dist * 0.8, 20 + rnd() * 18, pal[1], 0.9);
+  }
+  for (let i = 0; i < 7; i++) {
+    const ang = rnd() * 6.28, dist = rnd() * 34;
+    puff(78 + Math.cos(ang) * dist, 76 + Math.sin(ang) * dist * 0.7, 12 + rnd() * 12, pal[2], 0.9);
+  }
+  for (let i = 0; i < 5; i++) puff(66 + rnd() * 34, 62 + rnd() * 26, 5 + rnd() * 5, pal[3], 0.85);
+  return c;
+}
+const BLOSSOM_DAY = ["232,116,164", "247,143,184", "255,183,205", "255,209,227"];
+const BLOSSOM_NIGHT = ["96,58,104", "122,74,128", "150,102,150", "190,150,190"];
+const spriteBlossom = {
+  day: [makeBlossomSprite(BLOSSOM_DAY, 7), makeBlossomSprite(BLOSSOM_DAY, 1234)],
+  night: [makeBlossomSprite(BLOSSOM_NIGHT, 7), makeBlossomSprite(BLOSSOM_NIGHT, 1234)]
+};
+
+/* Sprite màn mây mỏng (veil) phủ qua trăng: gradient tối mềm,
+   trăng vẫn hiện mờ qua thay vì bị đĩa đặc che khuất */
+const spriteVeil = (() => {
+  const c = makeSpriteCanvas(160, 80), g = c.getContext("2d");
+  const grad = g.createRadialGradient(80, 40, 2, 80, 40, 78);
+  grad.addColorStop(0, "rgba(18,22,48,0.55)");
+  grad.addColorStop(0.6, "rgba(18,22,48,0.28)");
+  grad.addColorStop(1, "rgba(18,22,48,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 160, 80);
+  return c;
+})();
+
 /* ============================================================
    BLOOM PASS — canvas phụ nửa độ phân giải: gom các nguồn
    sáng, làm mờ bằng drawImage thu/phóng nhiều nấc, rồi phủ
@@ -221,6 +302,14 @@ for (let i = 0; i < 260; i++) {
   const fx = Math.random();
   const fy = 0.34 * fx + 0.02 + (Math.random() + Math.random() - 1) * 0.055;
   milkyWay.push({ x: fx, y: fy, r: Math.random() * 1.1 + 0.2, p: Math.random() * 6.28 });
+}
+/* Lõi ngân hà: sao nhỏ dày đặc sát trục dải, giúp dải hiện rõ
+   trong cả ảnh chụp tĩnh ban đêm */
+const milkyWayCore = [];
+for (let i = 0; i < 170; i++) {
+  const fx = Math.random();
+  const fy = 0.34 * fx + 0.02 + (Math.random() + Math.random() + Math.random() - 1.5) * 0.028;
+  milkyWayCore.push({ x: fx, y: fy, r: Math.random() * 0.8 + 0.2, p: Math.random() * 6.28 });
 }
 
 /* ---------- Mây tích điện (cumulus) khổng lồ kiểu anime ----------
@@ -343,8 +432,11 @@ function hillY(x) {
   return H * 0.9 - Math.sin(t * Math.PI * 0.85 + 0.35) * H * 0.045 - Math.pow(Math.max(0, t - 0.55), 2) * H * 0.55;
 }
 function sunPos() {
-  const cx = W * 0.5, cy = horizonY();
-  const rx = W * 0.37, ry = H * 0.46;
+  /* Cung mặt trời/trăng dịch trái + hẹp lại: lúc sunset mặt trời
+     nằm gọn trên mặt hồ (x ≈ 0.73W), không bị tán cây anh đào ở
+     0.8W cắt ngang thân như quỹ đạo cũ */
+  const cx = W * 0.46, cy = horizonY();
+  const rx = W * 0.3, ry = H * 0.46;
   return { x: cx - rx * Math.cos(Math.PI * cur.sunT), y: cy - ry * Math.sin(Math.PI * cur.sunT) };
 }
 resize();
@@ -440,36 +532,45 @@ function drawSky(t) {
     [[-0.3, -0.2, 0.22], [0.25, 0.3, 0.16], [0.1, -0.45, 0.12]].forEach(c => {
       ctx.beginPath(); ctx.arc(sp.x + c[0] * R, sp.y + c[1] * R, c[2] * R, 0, 6.29); ctx.fill();
     });
-    /* Vân mây mỏng lướt qua che trăng một phần */
+    /* Màn mây mỏng (moonVeil) lướt qua che trăng: dùng sprite
+       veil gradient mềm, alpha thấp — trăng vẫn hiện mờ qua lớp
+       mây thay vì bị các đĩa ellipse đặc che khuất vụng về */
     const vx = ((t * veilCloud.speed) % 1.6 - 0.3) * W;
     ctx.save();
-    ctx.beginPath(); ctx.arc(sp.x, sp.y, R * 1.02, 0, 6.29); ctx.clip();
-    ctx.fillStyle = `rgba(24,28,58,${0.34 * cur.moonF})`;
+    ctx.globalAlpha = 0.6 * cur.moonF;
     for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.ellipse(vx + (i - 1) * R * 0.8, sp.y + (i - 1) * R * 0.42, R * 0.85, R * 0.3, 0.2, 0, 6.29);
-      ctx.fill();
+      const vw = R * (2.4 + i * 0.5), vh = vw * 0.5;
+      ctx.drawImage(spriteVeil, vx + (i - 1) * R * 0.85 - vw / 2, sp.y + (i - 1) * R * 0.4 - vh / 2, vw, vh);
     }
     ctx.restore();
     bloomDot(sp.x, sp.y, R * 4.6, false);
   }
   /* Dải ngân hà + cụm sao + sao thường + sao sáng có tia chữ thập */
   if (cur.nightF > 0.03) {
-    if (cur.nightF > 0.45) {
-      const mA = (cur.nightF - 0.45) * 1.5;
+    if (cur.nightF > 0.35) {
+      const mA = Math.min(1, (cur.nightF - 0.35) / 0.65);
+      /* Quầng mờ của dải: alpha lõi 0.13 — đủ rõ trong ảnh tĩnh
+         (bản cũ 0.05 nên gần như vô hình) */
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.05 * mA;
-      for (let i = 0; i < 5; i++) {
-        const mx = W * (0.12 + i * 0.17), my = H * (0.34 * (0.12 + i * 0.17) + 0.03);
-        ctx.drawImage(spriteGlow, mx - 90, my - 90, 180, 180);
+      ctx.globalAlpha = 0.13 * mA;
+      for (let i = 0; i < 9; i++) {
+        const fx = 0.04 + i * 0.115;
+        ctx.drawImage(spriteGlow, W * fx - 150, H * (0.34 * fx + 0.03) - 150, 300, 300);
       }
       ctx.restore();
       for (const s of milkyWay) {
         const tw = 0.6 + 0.4 * Math.sin(t * 1.3 + s.p);
         ctx.beginPath();
         ctx.arc(s.x * W, s.y * H, s.r, 0, 6.29);
-        ctx.fillStyle = `rgba(235,240,255,${0.5 * tw * mA})`;
+        ctx.fillStyle = `rgba(235,240,255,${0.8 * tw * mA})`;
+        ctx.fill();
+      }
+      for (const s of milkyWayCore) {
+        const tw = 0.7 + 0.3 * Math.sin(t * 1.1 + s.p);
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r, 0, 6.29);
+        ctx.fillStyle = `rgba(240,244,255,${0.65 * tw * mA})`;
         ctx.fill();
       }
     }
@@ -503,15 +604,18 @@ function drawSky(t) {
       }
     }
   }
-  /* Cực quang (aurora): 4 dải gradient dọc + tia rủ dọc mờ */
-  if (cur.nightF > 0.25) {
+  /* Cực quang (aurora): 4 dải gradient dọc + tia rủ dọc mờ.
+     Ở Night luôn có nền cực quang nhìn thấy được: hệ số pulse
+     không bao giờ tụt dưới 0.6 lần alpha danh định */
+  if (cur.nightF > 0.2) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
+    const auroraPulse = (0.8 + 0.2 * Math.sin(t * 0.13)) * Math.min(1, cur.nightF * 1.5);
     const bands = [
-      { yBase: 0.1, amp: 16, sp: 0.24, col: "110,255,190", a: 0.13 },
-      { yBase: 0.16, amp: 22, sp: 0.17, col: "90,200,255", a: 0.1 },
-      { yBase: 0.06, amp: 12, sp: 0.31, col: "190,130,255", a: 0.08 },
-      { yBase: 0.21, amp: 26, sp: 0.12, col: "120,255,220", a: 0.06 }
+      { yBase: 0.1, amp: 16, sp: 0.24, col: "110,255,190", a: 0.2 },
+      { yBase: 0.16, amp: 22, sp: 0.17, col: "90,200,255", a: 0.15 },
+      { yBase: 0.06, amp: 12, sp: 0.31, col: "190,130,255", a: 0.11 },
+      { yBase: 0.21, amp: 26, sp: 0.12, col: "120,255,220", a: 0.08 }
     ];
     for (const b of bands) {
       ctx.beginPath();
@@ -525,12 +629,12 @@ function drawSky(t) {
       }
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, H * b.yBase - 30, 0, H * b.yBase + 105);
-      grad.addColorStop(0, `rgba(${b.col},${b.a * cur.nightF})`);
+      grad.addColorStop(0, `rgba(${b.col},${b.a * auroraPulse})`);
       grad.addColorStop(1, `rgba(${b.col},0)`);
       ctx.fillStyle = grad;
       ctx.fill();
       /* Tia rủ dọc mờ dưới mép dải */
-      ctx.strokeStyle = `rgba(${b.col},${b.a * 0.4 * cur.nightF})`;
+      ctx.strokeStyle = `rgba(${b.col},${b.a * 0.4 * auroraPulse})`;
       ctx.lineWidth = 3;
       ctx.beginPath();
       for (let x = 20; x < W; x += 34) {
@@ -578,17 +682,18 @@ function drawRidge(baseY, amp, seed, col, alpha, snow) {
   ctx.fillStyle = css(col, alpha);
   ctx.fill();
   if (snow) {
-    ctx.fillStyle = `rgba(255,255,255,${0.65 * (1 - cur.nightF * 0.55)})`;
+    /* Chỏm tuyết bo cong mềm, alpha dịu — bản cũ vẽ răng cưa
+       nhọn trông như chim giấy trắng trên nền núi */
+    ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - cur.nightF * 0.55)})`;
     for (let i = 2; i < pts.length - 2; i++) {
       const [x, y] = pts[i];
       if (y < pts[i - 1][1] && y <= pts[i + 1][1] && y < baseY - amp * 0.55) {
         ctx.beginPath();
-        ctx.moveTo(x - 17, y + 13 + Math.sin(x) * 2);
-        ctx.lineTo(x, y - 1);
-        ctx.lineTo(x + 17, y + 12 + Math.cos(x * 1.3) * 2);
-        ctx.lineTo(x + 6, y + 8);
-        ctx.lineTo(x, y + 13);
-        ctx.lineTo(x - 7, y + 8);
+        ctx.moveTo(x - 16, y + 10 + Math.sin(x) * 1.5);
+        ctx.quadraticCurveTo(x - 6, y + 2, x, y - 1);
+        ctx.quadraticCurveTo(x + 6, y + 2, x + 16, y + 9 + Math.cos(x * 1.3) * 1.5);
+        ctx.quadraticCurveTo(x + 5, y + 7, x, y + 11);
+        ctx.quadraticCurveTo(x - 5, y + 7, x - 16, y + 10 + Math.sin(x) * 1.5);
         ctx.closePath();
         ctx.fill();
       }
@@ -624,10 +729,23 @@ function drawIsland(t, px, py) {
   const w = W * 0.085, dark = mix([40, 34, 60], cur.far, 0.4);
   ctx.save();
   ctx.translate(x, y);
+  /* Thân đảo: cạnh cong mềm, đáy bo tròn + gradient sáng dần
+     xuống tối — bản cũ là ngũ giác chóp nhọn trông như một
+     tam giác tối lạ treo dưới mây trái */
+  const rockGrad = ctx.createLinearGradient(0, 0, 0, w * 0.62);
+  rockGrad.addColorStop(0, css(mix(dark, [255, 255, 255], 0.14), 0.94));
+  rockGrad.addColorStop(1, css(mix(dark, [0, 0, 10], 0.35), 0.94));
   ctx.beginPath();
-  ctx.moveTo(-w / 2, 0); ctx.lineTo(w / 2, 0); ctx.lineTo(w * 0.14, w * 0.5); ctx.lineTo(0, w * 0.72); ctx.lineTo(-w * 0.14, w * 0.5);
+  ctx.moveTo(-w / 2, -1);
+  ctx.quadraticCurveTo(-w * 0.47, w * 0.28, -w * 0.13, w * 0.5);
+  ctx.quadraticCurveTo(0, w * 0.62, w * 0.13, w * 0.5);
+  ctx.quadraticCurveTo(w * 0.47, w * 0.28, w / 2, -1);
   ctx.closePath();
-  ctx.fillStyle = css(dark, 0.9); ctx.fill();
+  ctx.fillStyle = rockGrad; ctx.fill();
+  /* Đá vụn bay lơ lửng dưới đảo — dấu hiệu "đảo bay" có chủ ý */
+  ctx.fillStyle = css(dark, 0.75);
+  ctx.beginPath(); ctx.ellipse(-w * 0.16, w * 0.8, w * 0.055, w * 0.035, 0.3, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(w * 0.2, w * 0.94, w * 0.04, w * 0.026, -0.2, 0, 6.29); ctx.fill();
   ctx.beginPath();
   ctx.ellipse(0, 0, w / 2, w * 0.1, 0, 0, 6.29);
   ctx.fillStyle = css(cur.hill, 0.95); ctx.fill();
@@ -642,36 +760,21 @@ function drawIsland(t, px, py) {
   ctx.restore();
 }
 
-/* ---------- Mây tích điện: đáy tint, thân trắng, đỉnh bắt nắng ---------- */
+/* ---------- Mây tích điện: vẽ bằng spriteCloud mềm tiền xử lý,
+   crossfade 3 biến thể (ngày / hoàng hôn / đêm) theo thời khắc.
+   Không còn ellipse phẳng chồng nhau lộ viền đĩa. ---------- */
 function drawClouds(px, py) {
-  const dayness = 1 - cur.nightF * 0.72;
-  const baseCol = mix(cur.mid, [255, 255, 255], 0.55);
-  const shadeCol = mix(mix(cur.mid, [110, 122, 168], 0.42), [16, 18, 40], cur.nightF * 0.5);
-  const topCol = mix([255, 255, 255], cur.sun, 0.22);
+  const aNight = cur.nightF;
+  const aSunset = cur.sunsetF * (1 - aNight);
+  const aDay = Math.max(0, (1 - cur.sunsetF) * (1 - aNight * 0.85));
   for (const c of clouds) {
-    ctx.save();
-    ctx.translate(c.x + px * 8, c.y + py * 5);
-    for (const p of c.puffs) {
-      ctx.beginPath();
-      ctx.ellipse(p.dx, p.dy + p.r * 0.3, p.r * 1.28, p.r * 0.8, 0, 0, 6.29);
-      ctx.fillStyle = css(shadeCol, 0.5 * dayness + 0.16);
-      ctx.fill();
-    }
-    for (const p of c.puffs) {
-      ctx.beginPath();
-      ctx.ellipse(p.dx, p.dy, p.r * 1.3, p.r * 0.86, 0, 0, 6.29);
-      ctx.fillStyle = css(baseCol, 0.62 * dayness + 0.18);
-      ctx.fill();
-    }
-    for (const p of c.puffs) {
-      if (!p.lift) continue;
-      ctx.beginPath();
-      ctx.ellipse(p.dx - p.r * 0.22, p.dy - p.r * 0.3, p.r * 0.66, p.r * 0.44, 0, 0, 6.29);
-      ctx.fillStyle = css(topCol, 0.5 * dayness + 0.12);
-      ctx.fill();
-    }
-    ctx.restore();
+    const cxp = c.x + px * 8, cyp = c.y + py * 5 - 45 * c.s;
+    const wImg = 340 * c.s, hImg = 210 * c.s;
+    if (aDay > 0.01) { ctx.globalAlpha = aDay; ctx.drawImage(spriteClouds.day, cxp - wImg / 2, cyp - hImg / 2, wImg, hImg); }
+    if (aSunset > 0.01) { ctx.globalAlpha = aSunset; ctx.drawImage(spriteClouds.sunset, cxp - wImg / 2, cyp - hImg / 2, wImg, hImg); }
+    if (aNight > 0.01) { ctx.globalAlpha = aNight; ctx.drawImage(spriteClouds.night, cxp - wImg / 2, cyp - hImg / 2, wImg, hImg); }
   }
+  ctx.globalAlpha = 1;
 }
 
 /* ---------- Thị trấn bờ hồ: nhà tí hon, đèn cửa sổ sống, khói bếp ---------- */
@@ -872,17 +975,24 @@ function drawReflection(t, y0, y1) {
     }
   }
   ctx.restore();
-  /* Vệt sáng dọc của mặt trời/trăng: lát ngang lệch sin, càng sâu càng rộng */
+  /* Vệt sáng dọc của mặt trời/trăng: lát ngang lệch sin, càng sâu
+     càng rộng. REFL_SLICE = 2px (bản cũ 4px) + biên độ sóng nhỏ
+     hơn + một lớp glow mềm lót dưới → vệt liền mạch, hết ziczac */
+  const REFL_SLICE = 2;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   const depth = y1 - y0;
-  for (let yy = y0 + 3; yy < y1 - 2; yy += 4) {
+  ctx.globalAlpha = 0.1;
+  const uw = 96 + depth * 0.12;
+  ctx.drawImage(spriteGlow, sp.x - uw / 2, y0 - 6, uw, depth + 12);
+  ctx.globalAlpha = 1;
+  for (let yy = y0 + 3; yy < y1 - 2; yy += REFL_SLICE) {
     const p = (yy - y0) / depth;
-    const wob = Math.sin(t * 1.7 + yy * 0.22) * (2 + p * 9);
+    const wob = Math.sin(t * 1.7 + yy * 0.22) * (1.2 + p * 5.5);
     const ww = 7 + p * 66 * (0.82 + 0.18 * Math.sin(t * 2.3 + yy * 0.35));
     const a = (0.13 - p * 0.05) * (0.75 + 0.25 * Math.sin(t * 2.6 + yy * 0.5));
     ctx.beginPath();
-    ctx.ellipse(sp.x + wob, yy, ww, 1.9, 0, 0, 6.29);
+    ctx.ellipse(sp.x + wob, yy, ww, 1.5, 0, 0, 6.29);
     ctx.fillStyle = css(cur.sun, Math.max(0.02, a));
     ctx.fill();
   }
@@ -966,13 +1076,19 @@ function drawHills(t) {
   ctx.closePath();
   ctx.fillStyle = css(cur.hill);
   ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-20, H + 20);
-  for (let x = -20; x <= W * 0.55; x += 18) ctx.lineTo(x, hillY(x) + H * 0.045 + Math.sin(x * 0.01) * 3);
-  ctx.lineTo(W * 0.55, H + 20);
-  ctx.closePath();
-  ctx.fillStyle = css(mix(cur.hill, [255, 255, 220], 0.1), 0.8);
-  ctx.fill();
+  /* Mảng sáng mềm trên sườn đồi trái: radial gradient alpha tan
+     về 0 ở rìa — bản cũ là polygon tô phẳng có cạnh phải THẲNG
+     ĐỨNG ở x = 0.55W, trông như mảng chữ nhật dán lên cỏ */
+  const patchX = W * 0.27, patchY = hillY(W * 0.27) + H * 0.055, patchR = W * 0.34;
+  const pCol = mix(cur.hill, [255, 255, 220], 0.12);
+  const pg = ctx.createRadialGradient(patchX, patchY, 8, patchX, patchY, patchR);
+  pg.addColorStop(0, css(pCol, 0.45));
+  pg.addColorStop(1, css(pCol, 0));
+  ctx.save();
+  ctx.translate(patchX, patchY); ctx.scale(1, 0.42); ctx.translate(-patchX, -patchY);
+  ctx.fillStyle = pg;
+  ctx.fillRect(patchX - patchR, patchY - patchR, patchR * 2, patchR * 2);
+  ctx.restore();
   const dayness = 1 - cur.nightF * 0.85;
   /* Hoa li ti 2 màu rải trên đồi */
   for (const f of hillFlowers) {
@@ -1037,29 +1153,24 @@ function drawSakuraTree(t) {
   ctx.lineWidth = 1.6 * s;
   ctx.beginPath(); ctx.moveTo(bx - 3 * s, by - 4); ctx.quadraticCurveTo(bx - 10 * s, by - 60 * s, bx + 4 * s, by - 112 * s); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(bx + 4 * s, by - 6); ctx.quadraticCurveTo(bx - 3 * s, by - 58 * s, bx + 10 * s, by - 108 * s); ctx.stroke();
-  /* Tán blossom 3 lớp: đậm (bóng) → trung → nhạt (bắt sáng) */
+  /* Tán blossom: mỗi chùm là spriteBlossom radial mềm (3 tông
+     hồng đã gộp sẵn trong sprite), crossfade ngày/đêm. Cách vẽ
+     cũ (arc alpha phẳng + chấm highlight trắng cứng) khiến tán
+     trông như bong bóng chồng và có đốm trắng lạ lúc sunset */
   const sway = Math.sin(t * 0.7) * 2.5;
-  const layers = [
-    { col: [232, 116, 164], a: 0.95, shrink: 1, off: 5 },
-    { col: [247, 143, 184], a: 0.95, shrink: 0.82, off: 0 },
-    { col: [255, 183, 205], a: 0.9, shrink: 0.55, off: -7 }
-  ];
-  for (const L of layers) {
-    const col = mix(L.col, [70, 44, 84], cur.nightF * 0.7);
-    ctx.fillStyle = css(col, L.a);
-    for (const [dx, dy, r] of blossomBlobs) {
-      ctx.beginPath();
-      ctx.arc(bx + (dx + sway + L.off) * s, by + (dy + L.off * 0.6) * s, r * L.shrink * s, 0, 6.29);
-      ctx.fill();
+  blossomBlobs.forEach(([dx, dy, r], i) => {
+    const sz = r * 2.9 * s;
+    const px2 = bx + (dx + sway) * s, py2 = by + dy * s;
+    if (cur.nightF < 0.98) {
+      ctx.globalAlpha = 1 - cur.nightF * 0.85;
+      ctx.drawImage(spriteBlossom.day[i % 2], px2 - sz / 2, py2 - sz / 2, sz, sz);
     }
-  }
-  /* Điểm nhấn hoa sáng nhất bằng mã màu blossom riêng */
-  ctx.fillStyle = `rgba(255,209,227,${0.55 - cur.nightF * 0.25})`;
-  for (const [dx, dy, r] of blossomBlobs) {
-    ctx.beginPath();
-    ctx.arc(bx + (dx - r * 0.3 + sway) * s, by + (dy - r * 0.34) * s, r * 0.3 * s, 0, 6.29);
-    ctx.fill();
-  }
+    if (cur.nightF > 0.02) {
+      ctx.globalAlpha = Math.min(1, cur.nightF * 1.1);
+      ctx.drawImage(spriteBlossom.night[i % 2], px2 - sz / 2, py2 - sz / 2, sz, sz);
+    }
+  });
+  ctx.globalAlpha = 1;
 }
 
 /* ---------- Cô gái + mèo: silhouette lớn hơn, tóc 3 lọn, rim-light ---------- */
@@ -1130,20 +1241,23 @@ function drawGirlAndCat(t) {
   ctx.quadraticCurveTo(cx - 15.5 * s, cy - 4 * s, cx - 14.5 * s + tailSway, cy - 12.5 * s);
   ctx.stroke();
 
-  /* Rim-light: viền sáng mảnh phía hướng về mặt trời/trăng */
+  /* Rim-light: viền sáng MỀM phía mặt trời/trăng — alpha thấp,
+     nét mảnh đầu bo tròn. Cô gái: thân + gấu váy là MỘT đường
+     liền; mèo: chỉ MỘT vệt cung liền duy nhất (bản cũ alpha cao
+     + nhiều đoạn rời khiến mèo trông như bị viền trắng đứt nét) */
   const rimCol = mix([255, 206, 140], [198, 216, 255], cur.moonF);
-  ctx.strokeStyle = css(rimCol, 0.35 + 0.45 * (1 - Math.abs(cur.sunT - 0.5)));
-  ctx.lineWidth = 1.5 * s;
+  const rimA = 0.15 + 0.22 * (1 - Math.abs(cur.sunT - 0.5));
+  ctx.strokeStyle = css(rimCol, rimA);
+  ctx.lineWidth = 1.2 * s;
+  ctx.lineCap = "round";
   ctx.beginPath(); ctx.arc(gx + 2 * s, gy - 58 * s, 8.4 * s, -1.15, 0.95); ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(gx + 8.6 * s, gy - 52 * s);
   ctx.quadraticCurveTo(gx + 10.5 * s, gy - 40 * s, gx + 8 * s, gy - 26 * s);
+  ctx.quadraticCurveTo(gx + 13.5 * s, gy - 14 * s, gx + 19 * s, gy + flutter);
   ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx + 6 * s, cy - 14.5 * s, 5.9 * s, -1.2, 0.9); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(gx + 15.5 * s, gy - 22 * s);
-  ctx.quadraticCurveTo(gx + 18.5 * s, gy - 10 * s, gx + 19 * s, gy + flutter);
-  ctx.stroke();
+  ctx.strokeStyle = css(rimCol, rimA * 0.8);
+  ctx.beginPath(); ctx.arc(cx + 6 * s, cy - 14.5 * s, 5.9 * s, -1.25, 0.85); ctx.stroke();
 }
 
 /* ---------- Khung anh đào tiền cảnh: cành xòe từ 2 góc trên ---------- */
@@ -1171,21 +1285,24 @@ function drawForeground(t) {
   ctx.lineWidth = 7 * s;
   ctx.beginPath(); ctx.moveTo(W * 0.92, H * 0.018); ctx.quadraticCurveTo(W * 0.85, H * 0.065, W * 0.8, H * 0.125); ctx.stroke();
   ctx.restore();
-  /* Chùm hoa tiền cảnh: lớn, mờ nhẹ kiểu ngoài tiêu cự */
+  /* Chùm hoa tiền cảnh: spriteBlossom mềm, lớn, mờ nhẹ kiểu
+     ngoài tiêu cự — hết cảnh vòng tròn đặc chồng nhau */
   ctx.save();
   try { ctx.filter = "blur(2.2px)"; } catch (e) { /* bỏ qua nếu không hỗ trợ */ }
-  const layerCols = [[232, 116, 164], [247, 143, 184], [255, 183, 205]];
   for (const clusters of [fgClustersL, fgClustersR]) {
-    for (const [fx, fy, r] of clusters) {
-      for (let li = 0; li < 3; li++) {
-        const col = mix(layerCols[li], [70, 44, 84], cur.nightF * 0.66);
-        ctx.beginPath();
-        ctx.arc(fx * W + (li - 1) * 6, fy * H + (li - 1) * 3, r * (1 - li * 0.24) * s * 1.6, 0, 6.29);
-        ctx.fillStyle = css(col, 0.92);
-        ctx.fill();
+    clusters.forEach(([fx, fy, r], i) => {
+      const sz = r * 3.6 * s;
+      if (cur.nightF < 0.98) {
+        ctx.globalAlpha = (1 - cur.nightF * 0.85) * 0.95;
+        ctx.drawImage(spriteBlossom.day[i % 2], fx * W - sz / 2, fy * H - sz / 2, sz, sz);
       }
-    }
+      if (cur.nightF > 0.02) {
+        ctx.globalAlpha = Math.min(1, cur.nightF * 1.1) * 0.95;
+        ctx.drawImage(spriteBlossom.night[i % 2], fx * W - sz / 2, fy * H - sz / 2, sz, sz);
+      }
+    });
   }
+  ctx.globalAlpha = 1;
   ctx.restore();
 }
 
@@ -1270,8 +1387,8 @@ function drawBirds(dt, t) {
       offs.forEach(([ox, oy], i) => birds.push({ x: -40 + ox, y: y + oy, sp, ph: i * 0.7, flock: 1 }));
     }
   }
-  ctx.strokeStyle = `rgba(40,36,66,${0.55 * dayness})`;
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = `rgba(38,34,60,${0.48 * dayness})`;
+  ctx.lineWidth = 1.4;
   for (let i = birds.length - 1; i >= 0; i--) {
     const b = birds[i];
     b.x += b.sp * dt;
@@ -1423,8 +1540,8 @@ canvas.addEventListener("pointerdown", (e) => {
   mouse.x = e.clientX; mouse.y = e.clientY;
   for (let i = clouds.length - 1; i >= 0; i--) {
     const c = clouds[i];
-    const dx = (e.clientX - (c.x + mouse.px * 8)) / (125 * c.s);
-    const dy = (e.clientY - (c.y + mouse.py * 5 - 18 * c.s)) / (72 * c.s);
+    const dx = (e.clientX - (c.x + mouse.px * 8)) / (160 * c.s);
+    const dy = (e.clientY - (c.y + mouse.py * 5 - 45 * c.s)) / (100 * c.s);
     if (dx * dx + dy * dy < 1) {
       dragCloud = c;
       c.drag = true;
@@ -1632,27 +1749,58 @@ document.querySelectorAll("[data-time]").forEach((btn) => {
     document.querySelectorAll("[data-time]").forEach((b) => b.classList.toggle("active", b === btn));
     timeMode = btn.dataset.time;
     refreshTarget();
+    showPhaseQuote(); /* đổi quote NGAY theo thời khắc mới bấm */
   });
 });
 
-const QUOTES = [
-  "the sky is dreaming with you",
-  "somewhere, a train crosses the stars",
-  "stay soft, the world is quiet here",
-  "petals fall, and time forgets to hurry",
-  "the moon keeps our little secrets",
-  "breathe in, the evening is kind"
-];
+/* Câu chữ mơ màng theo TỪNG thời khắc — bấm Dawn là ra câu
+   bình minh ngay, không còn cảnh bấm Dawn mà chữ vẫn là câu đêm */
+const QUOTES_BY_PHASE = {
+  dawn: [
+    "the sky wakes up in pastels",
+    "morning arrives on soft feet",
+    "petals fall, and time forgets to hurry"
+  ],
+  day: [
+    "the sky is dreaming with you",
+    "stay soft, the world is quiet here",
+    "clouds are oceans moving slowly"
+  ],
+  sunset: [
+    "breathe in, the evening is kind",
+    "the sky blushes, then forgives the day",
+    "somewhere, a train crosses the stars"
+  ],
+  night: [
+    "the moon keeps our little secrets",
+    "fireflies carry tiny lanterns home",
+    "the night is a soft kind of magic"
+  ]
+};
 const quoteEl = document.getElementById("quoteEl");
 let quoteIdx = 0;
-setInterval(() => {
+function currentPhaseName() {
+  return timeMode === "auto" ? phaseFromClock() : timeMode;
+}
+function setQuote(text, swapMs) {
   quoteEl.classList.add("fading");
   setTimeout(() => {
-    quoteIdx = (quoteIdx + 1) % QUOTES.length;
-    quoteEl.textContent = QUOTES[quoteIdx];
+    quoteEl.textContent = text;
     quoteEl.classList.remove("fading");
-  }, 1400);
+  }, swapMs);
+}
+function showPhaseQuote() {
+  const list = QUOTES_BY_PHASE[currentPhaseName()];
+  quoteIdx = Math.floor(Math.random() * list.length);
+  setQuote(list[quoteIdx], 450);
+}
+setInterval(() => {
+  const list = QUOTES_BY_PHASE[currentPhaseName()];
+  quoteIdx = (quoteIdx + 1) % list.length;
+  setQuote(list[quoteIdx], 1400);
 }, 14000);
+/* Ngay khi tải: hiện câu đúng thời khắc hiện tại */
+quoteEl.textContent = QUOTES_BY_PHASE[currentPhaseName()][0];
 
 window.addEventListener("load", () => {
   setTimeout(() => document.getElementById("loader").classList.add("gone"), 1200);
