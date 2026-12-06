@@ -79,7 +79,10 @@ body::before {
   pointer-events: none;
   z-index: 0;
 }
-main, .site-header, .site-footer { position: relative; z-index: 1; }
+main, .site-footer { position: relative; z-index: 1; }
+/* Header phải nổi trên main: nếu cùng z-index, main (đứng sau trong HTML) sẽ đè lên
+   panel menu mobile khi mở — đây là lỗi menu mobile đã gặp khi kiểm thử 2026-12-06 */
+.site-header { position: relative; z-index: 100; }
 section { max-width: var(--container); margin: 0 auto; padding: 72px 24px; }
 img { max-width: 100%; display: block; }
 h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -0.01em; }
@@ -120,6 +123,7 @@ ul { list-style: none; }
 .header-inner {
   max-width: var(--container);
   margin: 0 auto;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -18,6 +18,12 @@
   var nutMenu = document.getElementById('menuToggle');
   var thanhMenu = document.getElementById('mainNav');
   if (nutMenu && thanhMenu) {
+    /* Hàm đóng menu dùng chung cho mọi cách đóng */
+    function dongMenu() {
+      thanhMenu.classList.remove('open');
+      nutMenu.classList.remove('active');
+      nutMenu.setAttribute('aria-expanded', 'false');
+    }
     nutMenu.addEventListener('click', function () {
       var dangMo = thanhMenu.classList.toggle('open');
       nutMenu.classList.toggle('active', dangMo);
@@ -26,9 +32,21 @@
     /* Bấm vào một mục trong menu thì tự đóng menu lại */
     thanhMenu.addEventListener('click', function (suKien) {
       if (suKien.target.closest('a')) {
-        thanhMenu.classList.remove('open');
-        nutMenu.classList.remove('active');
-        nutMenu.setAttribute('aria-expanded', 'false');
+        dongMenu();
+      }
+    });
+    /* Bấm ra ngoài menu (và ngoài nút hamburger) thì đóng menu */
+    document.addEventListener('click', function (suKien) {
+      if (thanhMenu.classList.contains('open') &&
+          !thanhMenu.contains(suKien.target) &&
+          !nutMenu.contains(suKien.target)) {
+        dongMenu();
+      }
+    });
+    /* Bấm phím Escape thì đóng menu */
+    document.addEventListener('keydown', function (suKien) {
+      if (suKien.key === 'Escape' && thanhMenu.classList.contains('open')) {
+        dongMenu();
       }
     });
   }
