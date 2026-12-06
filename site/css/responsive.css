@@ -71,3 +71,31 @@
   .play-btn { width: 60px; height: 60px; }
   .watermark-band .controller-outline { width: 220px; height: 220px; }
 }
+
+/* ============================================================
+   BỔ SUNG CHO 3 TRANG MỚI (Thư viện / Chi tiết / About) —
+   style riêng của các khối này nằm trong css/pages.css.
+   ============================================================ */
+@media (max-width: 1024px) {
+  /* Thư viện 3 cột xuống 2 cột; số liệu và đội ngũ cũng gập 2 cột */
+  .lib-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-grid, .team-grid { grid-template-columns: repeat(2, 1fr); }
+  .detail-cols { gap: 32px; }
+}
+@media (max-width: 768px) {
+  /* Trang chi tiết: hai cột tính năng/cấu hình gập 1 cột */
+  .detail-cols { grid-template-columns: 1fr; }
+  .detail-banner img { aspect-ratio: 16 / 9; }
+  /* Thẻ giá trị About gập 1 cột, thanh điều khiển thư viện xếp dọc */
+  .values-grid { grid-template-columns: 1fr; }
+  .lib-controls { flex-direction: column; align-items: stretch; }
+  .lib-tools { width: 100%; }
+  .lib-search { flex: 1; min-width: 0; }
+}
+@media (max-width: 480px) {
+  /* Mọi lưới trang mới về 1 cột, riêng số liệu giữ 2 cột cho gọn */
+  .lib-grid, .team-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .detail-head { flex-direction: column; gap: 6px; }
+  .lib-sort { flex: 1; }
+}
