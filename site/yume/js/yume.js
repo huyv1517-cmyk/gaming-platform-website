@@ -268,8 +268,11 @@ const spriteVeil = (() => {
    cảnh dập thêm một nấc. Sprite này nung sẵn: quầng tinh vân
    nhiều lớp dọc trục + ~2.400 sao li ti dày + lõi thiên hà
    sáng quanh fx 0.62 + vài sao sáng có quầng — vẽ bằng
-   'lighter' alpha cao, lõi đạt ~0.22 sau grade: rõ trong ảnh
-   chụp tĩnh, mà vẫn nằm TRƯỚC mây tiền cảnh theo thứ tự lớp. */
+   'lighter' alpha 1.0. Vá QA lần 3: lõi sprite đậm hơn (đốm
+   tinh vân alpha cao + lớp lõi riêng + sao lõi 1–2px) nên lõi
+   đạt ~0.30–0.35 sau grade, và trục dải đã đổi sang vùng trời
+   thoáng (xem milkyWayTransform) — dải chéo liên tục trong
+   ảnh tĩnh, vẫn nằm TRƯỚC mây tiền cảnh theo thứ tự lớp. */
 const spriteMilkyWay = (() => {
   const c = makeSpriteCanvas(1500, 440), g = c.getContext("2d");
   let sd = 987654321;
@@ -283,22 +286,37 @@ const spriteMilkyWay = (() => {
     g.fillStyle = grad;
     g.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  /* Quầng tinh vân: 30 đốm chồng dọc trục, lõi ấm quanh fx 0.62 */
+  /* Quầng tinh vân: 30 đốm chồng dọc trục, lõi ấm quanh fx 0.62.
+     Vá QA lần 3: alpha đốm tăng mạnh (0.10 + lõi 0.12 thay cho
+     0.055 + 0.055) vì bản cũ lõi chỉ đạt ~0.22 sau grade — vẫn
+     mờ trong ảnh tĩnh. Thêm 1 lớp đốm lõi nhỏ đậm riêng để tích
+     luỹ alpha lõi sprite lên ~0.45–0.5. */
   for (let i = 0; i < 30; i++) {
     const fx = i / 29, x = 40 + fx * 1420;
     const y = 220 + (gauss() - 0.5) * 100;
     const core = Math.exp(-Math.pow((fx - 0.62) / 0.16, 2));
     const col = core > 0.55 ? "255,238,214" : (i % 3 === 0 ? "168,158,255" : "205,220,255");
-    blob(x, y, 120 + rnd() * 130 + core * 100, col, 0.055 + core * 0.055);
+    blob(x, y, 120 + rnd() * 130 + core * 100, col, 0.10 + core * 0.12);
   }
-  /* Sao li ti dày đặc: phân bố gauss quanh trục, hẹp lại ở lõi */
+  /* Lớp lõi đậm: đốm nhỏ alpha cao chạy sát trục, dày quanh fx 0.62 */
+  for (let i = 0; i < 16; i++) {
+    const fx = i / 15, x = 60 + fx * 1380;
+    const y = 220 + (gauss() - 0.5) * 46;
+    const core = Math.exp(-Math.pow((fx - 0.62) / 0.20, 2));
+    const col = core > 0.5 ? "255,240,218" : "210,224,255";
+    blob(x, y, 55 + rnd() * 55 + core * 45, col, 0.13 + core * 0.15);
+  }
+  /* Sao li ti dày đặc: phân bố gauss quanh trục, hẹp lại ở lõi.
+     Vá QA lần 3: sao gần lõi to 1–2px rõ nét (cộng core*0.9 vào
+     bán kính) và alpha sàn cao hơn, thay cho sao dưới 1px bị
+     khử răng cưa thành xám mờ như bản cũ. */
   for (let i = 0; i < 2400; i++) {
     const fx = rnd();
     const core = Math.exp(-Math.pow((fx - 0.62) / 0.18, 2));
     const x = 20 + fx * 1460;
     const y = 220 + (gauss() - 0.5) * 2 * (125 - core * 58);
-    const r = 0.4 + rnd() * 0.9 + (rnd() < 0.02 ? 0.9 : 0);
-    g.fillStyle = `rgba(${rnd() < 0.12 ? "255,240,214" : "235,242,255"},${0.25 + rnd() * 0.7})`;
+    const r = 0.5 + rnd() * 0.8 + core * 0.9 + (rnd() < 0.02 ? 0.7 : 0);
+    g.fillStyle = `rgba(${rnd() < 0.12 ? "255,240,214" : "235,242,255"},${0.35 + core * 0.3 + rnd() * 0.35})`;
     g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
   }
   /* Vài sao sáng có quầng nhỏ làm điểm nhấn cụm sao */
@@ -311,6 +329,74 @@ const spriteMilkyWay = (() => {
   }
   return c;
 })();
+
+/* Sprite QUẦNG ngân hà (chỉ tinh vân, KHÔNG sao) — dùng cho
+   lượt vẽ phủ SAU lớp mây ở Night (drawMilkyWayVeil): mây đêm
+   đã giảm alpha nhưng đám mây lớn giữa trời vẫn cắt đứt dải;
+   phủ lại riêng phần glow alpha ~0.05 sau mây giúp mắt nối
+   được dải xuyên qua mây mỏng, như sao thật sau mây. */
+const spriteMilkyWayGlow = (() => {
+  const c = makeSpriteCanvas(1500, 440), g = c.getContext("2d");
+  let sd = 987654321;
+  const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const gauss = () => (rnd() + rnd() + rnd()) / 3;
+  const blob = (x, y, r, col, a) => {
+    const grad = g.createRadialGradient(x, y, 1, x, y, r);
+    grad.addColorStop(0, `rgba(${col},${a})`);
+    grad.addColorStop(0.55, `rgba(${col},${a * 0.5})`);
+    grad.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  for (let i = 0; i < 30; i++) {
+    const fx = i / 29, x = 40 + fx * 1420;
+    const y = 220 + (gauss() - 0.5) * 100;
+    const core = Math.exp(-Math.pow((fx - 0.62) / 0.16, 2));
+    const col = core > 0.55 ? "255,238,214" : (i % 3 === 0 ? "168,158,255" : "205,220,255");
+    blob(x, y, 120 + rnd() * 130 + core * 100, col, 0.10 + core * 0.12);
+  }
+  for (let i = 0; i < 16; i++) {
+    const fx = i / 15, x = 60 + fx * 1380;
+    const y = 220 + (gauss() - 0.5) * 46;
+    const core = Math.exp(-Math.pow((fx - 0.62) / 0.20, 2));
+    const col = core > 0.5 ? "255,240,218" : "210,224,255";
+    blob(x, y, 55 + rnd() * 55 + core * 45, col, 0.13 + core * 0.15);
+  }
+  return c;
+})();
+
+/* Trục dải ngân hà MỚI (vá QA lần 3): (0.18W, 0) → (0.92W, 0.30H)
+   — dải chạy qua vùng trời thoáng nửa trên-phải, tránh vùng mây
+   lớn hay tụ giữa trời của trục cũ (0, 0.02H) → (W, 0.36H) vốn
+   bị mây cắt đứt, chỉ rõ ở nửa phải. Dùng chung cho sprite chính,
+   sao nhấp nháy dọc dải và lượt glow sau mây. */
+function milkyWayTransform() {
+  const x0 = W * 0.18, y0 = 0, x1 = W * 0.92, y1 = H * 0.30;
+  return {
+    cx: (x0 + x1) / 2, cy: (y0 + y1) / 2,
+    ang: Math.atan2(y1 - y0, x1 - x0),
+    len: Math.hypot(x1 - x0, y1 - y0) * 1.06
+  };
+}
+/* y (theo tỉ lệ H) của trục dải tại hoành độ fx (tỉ lệ W) */
+function milkyWayAxisY(fx) { return 0.30 * (fx - 0.18) / 0.74; }
+
+/* Lượt glow ngân hà vẽ SAU mây: chỉ quầng, 'lighter' alpha
+   ~0.05 — đủ cho mắt nối dải qua vùng mây mỏng ở Night mà
+   không làm mây trông giả. */
+function drawMilkyWayVeil() {
+  if (cur.nightF <= 0.35) return;
+  const mA = Math.min(1, (cur.nightF - 0.35) / 0.65);
+  const mw = milkyWayTransform();
+  const bandH = mw.len * (440 / 1500);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 0.05 * mA;
+  ctx.translate(mw.cx, mw.cy);
+  ctx.rotate(mw.ang);
+  ctx.drawImage(spriteMilkyWayGlow, -mw.len / 2, -bandH / 2, mw.len, bandH);
+  ctx.restore();
+}
 
 /* ============================================================
    BLOOM PASS — canvas phụ nửa độ phân giải: gom các nguồn
@@ -359,16 +445,16 @@ for (let c = 0; c < 3; c++) {
 }
 const milkyWay = [];
 for (let i = 0; i < 260; i++) {
-  const fx = Math.random();
-  const fy = 0.34 * fx + 0.02 + (Math.random() + Math.random() - 1) * 0.055;
+  const fx = 0.14 + Math.random() * 0.82;
+  const fy = milkyWayAxisY(fx) + (Math.random() + Math.random() - 1) * 0.055;
   milkyWay.push({ x: fx, y: fy, r: Math.random() * 1.1 + 0.2, p: Math.random() * 6.28 });
 }
 /* Lõi ngân hà: sao nhỏ dày đặc sát trục dải, giúp dải hiện rõ
    trong cả ảnh chụp tĩnh ban đêm */
 const milkyWayCore = [];
 for (let i = 0; i < 170; i++) {
-  const fx = Math.random();
-  const fy = 0.34 * fx + 0.02 + (Math.random() + Math.random() + Math.random() - 1.5) * 0.028;
+  const fx = 0.14 + Math.random() * 0.82;
+  const fy = milkyWayAxisY(fx) + (Math.random() + Math.random() + Math.random() - 1.5) * 0.028;
   milkyWayCore.push({ x: fx, y: fy, r: Math.random() * 0.8 + 0.2, p: Math.random() * 6.28 });
 }
 
@@ -615,19 +701,22 @@ function drawSky(t) {
     if (cur.nightF > 0.35) {
       const mA = Math.min(1, (cur.nightF - 0.35) / 0.65);
       /* Dải ngân hà: sprite tiền xử lý (tinh vân + sao dày + lõi
-         sáng) vẽ xoay dọc trục dải (0, 0.02H) → (W, 0.36H),
-         'lighter' alpha 0.95 — lõi đạt ~0.22 sau lớp grade nên
-         hiện RÕ trong ảnh tĩnh; lớp sao nhấp nháy bên dưới phủ
-         lên trên cho dải có sức sống. Vẽ ở đây = sau nền trời,
-         trước mây tiền cảnh (drawClouds chạy sau drawSky). */
+         sáng) vẽ xoay dọc trục MỚI (0.18W, 0) → (0.92W, 0.30H)
+         qua milkyWayTransform — vùng trời thoáng nửa trên-phải,
+         tránh đám mây lớn giữa trời. 'lighter' alpha 1.0 kết hợp
+         sprite lõi đậm (alpha tích luỹ ~0.45–0.5) cho lõi đạt
+         ~0.30–0.35 sau lớp grade: hiện RÕ trong ảnh tĩnh; lớp
+         sao nhấp nháy bên dưới phủ lên trên cho dải có sức sống.
+         Vẽ ở đây = sau nền trời, trước mây tiền cảnh; riêng phần
+         glow được phủ lại rất nhẹ sau mây (drawMilkyWayVeil). */
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.95 * mA;
-      const bandLen = Math.hypot(W, H * 0.34) * 1.05;
-      const bandH = bandLen * (440 / 1500);
-      ctx.translate(W * 0.5, H * 0.19);
-      ctx.rotate(Math.atan2(H * 0.34, W));
-      ctx.drawImage(spriteMilkyWay, -bandLen / 2, -bandH / 2, bandLen, bandH);
+      ctx.globalAlpha = 1.0 * mA;
+      const mw = milkyWayTransform();
+      const bandH = mw.len * (440 / 1500);
+      ctx.translate(mw.cx, mw.cy);
+      ctx.rotate(mw.ang);
+      ctx.drawImage(spriteMilkyWay, -mw.len / 2, -bandH / 2, mw.len, bandH);
       ctx.restore();
       for (const s of milkyWay) {
         const tw = 0.6 + 0.4 * Math.sin(t * 1.3 + s.p);
@@ -842,7 +931,9 @@ function drawClouds(px, py) {
     const wImg = 340 * c.s, hImg = 210 * c.s;
     if (aDay > 0.01) { ctx.globalAlpha = aDay; ctx.drawImage(spriteClouds.day, cxp - wImg / 2, cyp - hImg / 2, wImg, hImg); }
     if (aSunset > 0.01) { ctx.globalAlpha = aSunset; ctx.drawImage(spriteClouds.sunset, cxp - wImg / 2, cyp - hImg / 2, wImg, hImg); }
-    if (aNight > 0.01) { ctx.globalAlpha = aNight; ctx.drawImage(spriteClouds.night, cxp - wImg / 2, cyp - hImg / 2, wImg, hImg); }
+    /* Mây đêm giảm còn 60% alpha: mây đêm vốn chỉ là bóng mờ,
+       để đặc như ban ngày sẽ cắt đứt dải ngân hà phía sau */
+    if (aNight > 0.01) { ctx.globalAlpha = aNight * 0.6; ctx.drawImage(spriteClouds.night, cxp - wImg / 2, cyp - hImg / 2, wImg, hImg); }
   }
   ctx.globalAlpha = 1;
 }
@@ -1565,6 +1656,7 @@ function draw(t) {
   drawMountains(mouse.px, t);
   drawIsland(t, mouse.px, mouse.py);
   drawClouds(mouse.px, mouse.py);
+  drawMilkyWayVeil();
   drawTown(t, lastDt);
   drawTrack();
   drawTrain(t);
