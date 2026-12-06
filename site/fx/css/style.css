@@ -1,0 +1,375 @@
+/* ============================================================
+   TRẠM HIỆU ỨNG ĐIÊN — phong cách: nền gần đen, neon cam/tím/xanh.
+   Mọi hiệu ứng bằng CSS/Canvas thuần, không thư viện, không ảnh ngoài.
+   ============================================================ */
+
+/* --- Font tự host (nguồn: Fontshare, tái sử dụng từ dự án gaming-platform) --- */
+@font-face {
+  font-family: "Clash Display";
+  src: url("../../assets/fonts/clash-display-600.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Clash Display";
+  src: url("../../assets/fonts/clash-display-700.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-500.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-700.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
+:root {
+  --bg: #0b0710;
+  --bg-soft: #150d20;
+  --surface: #1d1230;
+  --line: rgba(168, 85, 247, 0.28);
+  --text: #f4efff;
+  --muted: #b7a8d9;
+  --orange: #fa9021;
+  --orange-2: #dc7000;
+  --purple: #a855f7;
+  --cyan: #22d3ee;
+  --pink: #f472b6;
+  --font-head: "Clash Display", "Satoshi", sans-serif;
+  --font-body: "Satoshi", system-ui, sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  /* Lưới sao mờ bằng gradient chấm — không cần ảnh */
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgba(255,255,255,.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 8%, rgba(255,255,255,.5) 50%, transparent 51%),
+    radial-gradient(2px 2px at 84% 34%, rgba(168,85,247,.8) 50%, transparent 51%),
+    radial-gradient(1px 1px at 34% 64%, rgba(34,211,238,.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 52% 88%, rgba(255,255,255,.45) 50%, transparent 51%),
+    radial-gradient(2px 2px at 6% 78%, rgba(250,144,33,.7) 50%, transparent 51%);
+}
+
+/* --- Canvas hạt: cố định toàn màn hình, bay trên cùng, không chặn click --- */
+#fxCanvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 50;
+  pointer-events: none;
+}
+
+/* --- Thanh trên cùng --- */
+.topbar {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  padding: 18px 28px;
+}
+.logo {
+  font-family: var(--font-head); font-weight: 700; font-size: 1.35rem;
+  color: var(--text); text-decoration: none; letter-spacing: .04em;
+}
+.logo span { color: var(--orange); }
+.topnav { display: flex; gap: 22px; flex-wrap: wrap; }
+.topnav a {
+  color: var(--muted); text-decoration: none; font-weight: 700; font-size: .95rem;
+  transition: color .2s ease, text-shadow .2s ease;
+}
+.topnav a:hover { color: var(--cyan); text-shadow: 0 0 12px rgba(34,211,238,.8); }
+
+main { position: relative; z-index: 1; }
+
+/* --- Khung chung cho mỗi trạm --- */
+.station {
+  max-width: 1100px; margin: 0 auto;
+  padding: 110px 24px 90px;
+  text-align: center;
+}
+.station-tag {
+  display: inline-block;
+  font-weight: 700; font-size: .82rem; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--cyan);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 16px; margin-bottom: 26px;
+  background: rgba(34, 211, 238, 0.06);
+}
+.station-title {
+  font-family: var(--font-head); font-weight: 700;
+  font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.12; margin-bottom: 18px;
+}
+.station-title em {
+  font-style: normal; color: var(--orange);
+  text-shadow: 0 0 24px rgba(250, 144, 33, .55);
+}
+.station-text { max-width: 640px; margin: 0 auto; color: var(--muted); }
+.station-text strong { color: var(--text); }
+
+/* ============ TRẠM 1: HERO KINETIC ============ */
+.hero-station { padding-top: 70px; min-height: 92vh; }
+.hero-title {
+  font-family: var(--font-head); font-weight: 700;
+  font-size: clamp(2.6rem, 10.5vw, 7.2rem);
+  line-height: 1.04; letter-spacing: .01em;
+  margin-bottom: 30px;
+}
+/* Mỗi chữ cái nảy sóng liên tục, lệch pha theo --i */
+.fx-letter {
+  display: inline-block;
+  animation: fx-wave 2.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.09s);
+  transition: transform .18s ease, color .18s ease, text-shadow .18s ease;
+  cursor: default;
+}
+/* Hover: chữ nhảy vọt lên, đổi màu neon tím */
+.fx-letter:hover {
+  animation: none;
+  transform: translateY(-22px) rotate(-7deg) scale(1.18);
+  color: var(--purple);
+  text-shadow: 0 0 26px rgba(168, 85, 247, .95), 0 0 60px rgba(168, 85, 247, .5);
+}
+@keyframes fx-wave {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-16px) rotate(2deg); color: var(--cyan); }
+  55% { transform: translateY(4px) rotate(-2deg); }
+  75% { transform: translateY(-8px); color: var(--orange); }
+}
+.hero-sub { max-width: 620px; margin: 0 auto 36px; color: var(--muted); font-size: 1.08rem; }
+.hero-cta { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.btn-neon, .btn-ghost {
+  font-family: var(--font-head); font-weight: 600; font-size: 1.05rem;
+  text-decoration: none; border-radius: 999px; padding: 14px 30px;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.btn-neon {
+  color: #fff;
+  background: linear-gradient(135deg, var(--orange) 0%, var(--orange-2) 100%);
+  box-shadow: 0 10px 30px rgba(250, 144, 33, .35);
+}
+.btn-neon:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 16px 40px rgba(250,144,33,.5); }
+.btn-ghost {
+  color: var(--text); border: 1px solid var(--line); background: rgba(168,85,247,.07);
+}
+.btn-ghost:hover { transform: translateY(-3px); border-color: var(--purple); }
+.scroll-hint {
+  margin-top: 64px; color: var(--muted); font-size: .9rem; letter-spacing: .18em;
+  animation: hint-bob 1.8s ease-in-out infinite;
+}
+@keyframes hint-bob { 0%,100% { transform: translateY(0); opacity: .6; } 50% { transform: translateY(8px); opacity: 1; } }
+
+/* ============ TRẠM 2: SÂN CHƠI HẠT ============ */
+.playground-box {
+  margin: 44px auto 0; max-width: 720px;
+  border: 2px dashed var(--line); border-radius: 22px;
+  padding: 64px 20px;
+  background: radial-gradient(ellipse at center, rgba(168,85,247,.10), transparent 70%);
+}
+.playground-box p {
+  font-family: var(--font-head); font-weight: 600; font-size: 1.3rem; color: var(--muted);
+  letter-spacing: .12em;
+}
+
+/* ============ TRẠM 3: TRỌNG LỰC ============ */
+.gravity-controls {
+  display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+  margin: 36px 0 22px;
+}
+.ctl-btn {
+  font-family: var(--font-body); font-weight: 700; font-size: 1rem;
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 12px 26px; cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.ctl-btn:hover { transform: translateY(-2px); border-color: var(--orange); box-shadow: 0 8px 22px rgba(250,144,33,.25); }
+.ctl-btn:active { transform: translateY(1px) scale(.98); }
+.ctl-quake:hover { border-color: var(--pink); box-shadow: 0 8px 22px rgba(244,114,182,.25); }
+.ctl-gravity:hover { border-color: var(--cyan); box-shadow: 0 8px 22px rgba(34,211,238,.25); }
+
+#gravity-stage {
+  position: relative;
+  height: 420px;
+  max-width: 900px; margin: 0 auto;
+  border: 1px solid var(--line); border-radius: 20px;
+  background:
+    linear-gradient(rgba(168,85,247,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168,85,247,.07) 1px, transparent 1px),
+    var(--bg-soft);
+  background-size: 36px 36px;
+  overflow: hidden;
+}
+/* Khối chữ neon rơi trong sân khấu — JS điều khiển transform */
+.g-block {
+  position: absolute; left: 0; top: 0;
+  font-family: var(--font-head); font-weight: 700;
+  padding: 8px 18px; border-radius: 12px;
+  border: 2px solid currentColor;
+  background: rgba(11, 7, 16, .82);
+  white-space: nowrap; user-select: none;
+  will-change: transform;
+}
+
+/* ============ TRẠM 4: HÀNH LANG NGANG ============ */
+/* Khung ngoài cao 300vh: cuộn dọc bên trong được JS dịch thành trượt ngang */
+.gallery-wrap { height: 300vh; position: relative; }
+.gallery-sticky {
+  position: sticky; top: 0;
+  height: 100vh; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.gallery-tag { align-self: center; margin-bottom: 10px; }
+.gallery-track {
+  display: flex; align-items: stretch;
+  will-change: transform;
+}
+.room {
+  min-width: 100vw;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 22px; padding: 40px 24px; text-align: center;
+}
+.room h3 {
+  font-family: var(--font-head); font-weight: 600;
+  font-size: .95rem; letter-spacing: .5em; color: var(--muted);
+}
+.room-note { color: var(--muted); font-size: .98rem; }
+
+/* Phòng Neon */
+.neon-sign {
+  font-family: var(--font-head); font-weight: 700;
+  font-size: clamp(2.6rem, 7vw, 5rem); line-height: 1.1;
+  color: #fff;
+  text-shadow:
+    0 0 6px #fff, 0 0 18px var(--pink), 0 0 42px var(--pink), 0 0 80px var(--purple);
+  animation: neon-flicker 3.4s linear infinite;
+}
+@keyframes neon-flicker {
+  0%, 6%, 8%, 100% { opacity: 1; }
+  7% { opacity: .35; }
+  42%, 44% { opacity: 1; }
+  43% { opacity: .55; }
+}
+
+/* Phòng Glitch: chữ xé RGB bằng 2 lớp ::before/::after lệch màu */
+.glitch {
+  position: relative;
+  font-family: var(--font-head); font-weight: 700;
+  font-size: clamp(2.2rem, 7.5vw, 5.2rem); letter-spacing: .02em;
+  color: var(--text);
+}
+.glitch::before, .glitch::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+  overflow: hidden;
+}
+.glitch::before {
+  color: var(--cyan); z-index: -1;
+  animation: glitch-shift-a .8s steps(2) infinite;
+}
+.glitch::after {
+  color: #ff3860; z-index: -2;
+  animation: glitch-shift-b .7s steps(2) infinite;
+}
+@keyframes glitch-shift-a {
+  0%, 100% { transform: translate(0, 0); clip-path: inset(0 0 55% 0); }
+  25% { transform: translate(-6px, 2px); clip-path: inset(30% 0 20% 0); }
+  50% { transform: translate(5px, -2px); clip-path: inset(60% 0 5% 0); }
+  75% { transform: translate(-3px, 1px); clip-path: inset(10% 0 65% 0); }
+}
+@keyframes glitch-shift-b {
+  0%, 100% { transform: translate(0, 0); clip-path: inset(50% 0 10% 0); }
+  25% { transform: translate(6px, -2px); clip-path: inset(5% 0 70% 0); }
+  50% { transform: translate(-5px, 2px); clip-path: inset(35% 0 35% 0); }
+  75% { transform: translate(4px, -1px); clip-path: inset(70% 0 2% 0); }
+}
+
+/* Phòng Blob: khối lỏng morph border-radius + gradient xoay */
+.blob {
+  width: 280px; height: 280px;
+  background: conic-gradient(from 0deg, var(--orange), var(--purple), var(--cyan), var(--pink), var(--orange));
+  border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+  animation: blob-morph 8s ease-in-out infinite, blob-spin 14s linear infinite;
+  filter: blur(.4px) saturate(1.2);
+  box-shadow: 0 24px 70px rgba(168, 85, 247, .35);
+}
+@keyframes blob-morph {
+  0%, 100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  33% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
+  66% { border-radius: 50% 50% 40% 60% / 40% 40% 60% 60%; }
+}
+@keyframes blob-spin { to { transform: rotate(360deg); } }
+
+/* Phòng Marquee: 2 hàng chữ chạy ngược chiều vô hạn */
+.marquee { width: 100%; overflow: hidden; }
+.marquee-row {
+  display: flex; white-space: nowrap; width: max-content;
+  font-family: var(--font-head); font-weight: 700;
+  font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.5;
+  color: var(--orange);
+  animation: marquee-run 16s linear infinite;
+}
+.marquee-row.reverse {
+  color: var(--cyan);
+  animation: marquee-run-rev 20s linear infinite;
+}
+@keyframes marquee-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes marquee-run-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+/* ============ TRẠM 5: NÚT NAM CHÂM ============ */
+.finale-station { padding-bottom: 130px; }
+.magnet-wrap {
+  position: relative;
+  min-height: 300px;
+  display: flex; align-items: center; justify-content: center;
+}
+#magnetBtn {
+  font-family: var(--font-head); font-weight: 700;
+  font-size: clamp(1.4rem, 3.4vw, 2rem); letter-spacing: .06em;
+  color: #fff;
+  background: linear-gradient(135deg, var(--orange) 0%, var(--pink) 55%, var(--purple) 100%);
+  border: none; border-radius: 999px;
+  padding: 26px 58px; cursor: pointer;
+  box-shadow: 0 18px 50px rgba(244, 114, 182, .35);
+  /* transition mềm: khi chuột rời, nút đàn hồi về vị trí cũ */
+  transition: transform .3s cubic-bezier(.2, 1.6, .4, 1), box-shadow .25s ease;
+  will-change: transform;
+}
+#magnetBtn:hover { box-shadow: 0 22px 64px rgba(244, 114, 182, .55); }
+.survived {
+  margin-top: 26px;
+  font-family: var(--font-head); font-weight: 700;
+  font-size: clamp(1.4rem, 3.6vw, 2.2rem);
+  color: var(--cyan);
+  text-shadow: 0 0 22px rgba(34, 211, 238, .7);
+  animation: hint-bob 1.6s ease-in-out infinite;
+}
+
+/* --- Chân trang tối giản --- */
+.footer {
+  position: relative; z-index: 1;
+  text-align: center; color: var(--muted); font-size: .92rem;
+  padding: 34px 20px 44px;
+  border-top: 1px solid var(--line);
+}
+
+/* --- Tôn trọng người dùng giảm chuyển động: tắt các animation nặng --- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .fx-letter, .scroll-hint, .neon-sign, .glitch::before, .glitch::after,
+  .blob, .marquee-row, .marquee-row.reverse, .survived {
+    animation: none !important;
+  }
+}

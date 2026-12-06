@@ -1,0 +1,46 @@
+/* ============================================================
+   RESPONSIVE — Trạm Hiệu Ứng Điên.
+   Hero đã co giãn bằng clamp; file này lo phần còn lại:
+   sân khấu trọng lực, hành lang ngang, nút bấm ở màn nhỏ.
+   ============================================================ */
+
+/* --- Tablet & mobile lớn: tối đa 768px --- */
+@media (max-width: 768px) {
+  body { font-size: 16px; }
+  .station { padding: 80px 16px 64px; }
+  .hero-station { padding-top: 48px; min-height: auto; }
+  .topbar { padding: 14px 16px; }
+  .topnav { gap: 14px; }
+
+  /* Sân khấu trọng lực thấp lại cho vừa màn hình dọc */
+  #gravity-stage { height: 340px; }
+  .g-block { padding: 6px 13px; font-size: .92rem; }
+
+  /* Hành lang ngang: mỗi phòng hẹp lại 85vw để hé phòng kế tiếp */
+  .room { min-width: 85vw; padding: 32px 16px; }
+  .blob { width: 210px; height: 210px; }
+
+  /* Nút điều khiển quấn dòng, dễ bấm bằng ngón tay */
+  .gravity-controls { gap: 10px; }
+  .ctl-btn { padding: 11px 20px; font-size: .95rem; }
+  .magnet-wrap { min-height: 240px; }
+  #magnetBtn { padding: 22px 44px; }
+}
+
+/* --- Mobile nhỏ: tối đa 480px --- */
+@media (max-width: 480px) {
+  .station { padding: 64px 14px 52px; }
+  .hero-cta .btn-neon, .hero-cta .btn-ghost { width: 100%; text-align: center; }
+  .scroll-hint { margin-top: 44px; }
+
+  #gravity-stage { height: 300px; }
+  .g-block { padding: 5px 11px; font-size: .85rem; }
+
+  .room { min-width: 88vw; gap: 16px; }
+  .blob { width: 170px; height: 170px; }
+
+  .gravity-controls { flex-direction: column; align-items: stretch; }
+  .ctl-btn { width: 100%; }
+  #magnetBtn { padding: 20px 36px; }
+  .playground-box { padding: 44px 14px; }
+}
