@@ -229,13 +229,20 @@ function makeBlossomSprite(pal, seed) {
     const ang = rnd() * 6.28, dist = rnd() * 34;
     puff(78 + Math.cos(ang) * dist, 76 + Math.sin(ang) * dist * 0.7, 12 + rnd() * 12, pal[2], 0.9);
   }
-  for (let i = 0; i < 5; i++) puff(66 + rnd() * 34, 62 + rnd() * 26, 5 + rnd() * 5, pal[3], 0.85);
+  /* Điểm sáng highlight: NHIỀU chấm NHỎ li ti, alpha thấp —
+     bản cũ 5 puff to alpha 0.85 màu hồng phấn gần trắng, phóng
+     to lên tán cây lúc sunset đọc thành đốm trắng bầu dục */
+  for (let i = 0; i < 9; i++) puff(62 + rnd() * 40, 58 + rnd() * 32, 2.5 + rnd() * 3, pal[3], 0.55);
   return c;
 }
 const BLOSSOM_DAY = ["232,116,164", "247,143,184", "255,183,205", "255,209,227"];
+/* Biến thể hoàng hôn: tông hồng ấm, highlight đào ấm "255,183,148"
+   thay cho hồng phấn gần trắng — hết đốm trắng trên nền trời cam */
+const BLOSSOM_SUNSET = ["236,110,146", "248,130,160", "255,160,166", "255,183,148"];
 const BLOSSOM_NIGHT = ["96,58,104", "122,74,128", "150,102,150", "190,150,190"];
 const spriteBlossom = {
   day: [makeBlossomSprite(BLOSSOM_DAY, 7), makeBlossomSprite(BLOSSOM_DAY, 1234)],
+  sunset: [makeBlossomSprite(BLOSSOM_SUNSET, 7), makeBlossomSprite(BLOSSOM_SUNSET, 1234)],
   night: [makeBlossomSprite(BLOSSOM_NIGHT, 7), makeBlossomSprite(BLOSSOM_NIGHT, 1234)]
 };
 
@@ -249,6 +256,59 @@ const spriteVeil = (() => {
   grad.addColorStop(1, "rgba(18,22,48,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 160, 80);
+  return c;
+})();
+
+/* Sprite DẢI NGÂN HÀ tiền xử lý — NGUYÊN NHÂN bản cũ không thấy
+   dải dù đã tăng alpha (QA mắt lần 2): quầng chỉ là 9 đốm
+   spriteGlow 300px cố định, alpha 'lighter' 0.13 (quá yếu trên
+   màn lớn); sao trong dải r 0.2–1.3px, phần lớn dưới 1px nên
+   bị khử răng cưa thành xám mờ, mật độ ngang sao nền → mắt đọc
+   thành "sao rải rác"; cuối cùng lớp grade chàm 0.13 phủ toàn
+   cảnh dập thêm một nấc. Sprite này nung sẵn: quầng tinh vân
+   nhiều lớp dọc trục + ~2.400 sao li ti dày + lõi thiên hà
+   sáng quanh fx 0.62 + vài sao sáng có quầng — vẽ bằng
+   'lighter' alpha cao, lõi đạt ~0.22 sau grade: rõ trong ảnh
+   chụp tĩnh, mà vẫn nằm TRƯỚC mây tiền cảnh theo thứ tự lớp. */
+const spriteMilkyWay = (() => {
+  const c = makeSpriteCanvas(1500, 440), g = c.getContext("2d");
+  let sd = 987654321;
+  const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const gauss = () => (rnd() + rnd() + rnd()) / 3;
+  const blob = (x, y, r, col, a) => {
+    const grad = g.createRadialGradient(x, y, 1, x, y, r);
+    grad.addColorStop(0, `rgba(${col},${a})`);
+    grad.addColorStop(0.55, `rgba(${col},${a * 0.5})`);
+    grad.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  /* Quầng tinh vân: 30 đốm chồng dọc trục, lõi ấm quanh fx 0.62 */
+  for (let i = 0; i < 30; i++) {
+    const fx = i / 29, x = 40 + fx * 1420;
+    const y = 220 + (gauss() - 0.5) * 100;
+    const core = Math.exp(-Math.pow((fx - 0.62) / 0.16, 2));
+    const col = core > 0.55 ? "255,238,214" : (i % 3 === 0 ? "168,158,255" : "205,220,255");
+    blob(x, y, 120 + rnd() * 130 + core * 100, col, 0.055 + core * 0.055);
+  }
+  /* Sao li ti dày đặc: phân bố gauss quanh trục, hẹp lại ở lõi */
+  for (let i = 0; i < 2400; i++) {
+    const fx = rnd();
+    const core = Math.exp(-Math.pow((fx - 0.62) / 0.18, 2));
+    const x = 20 + fx * 1460;
+    const y = 220 + (gauss() - 0.5) * 2 * (125 - core * 58);
+    const r = 0.4 + rnd() * 0.9 + (rnd() < 0.02 ? 0.9 : 0);
+    g.fillStyle = `rgba(${rnd() < 0.12 ? "255,240,214" : "235,242,255"},${0.25 + rnd() * 0.7})`;
+    g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
+  }
+  /* Vài sao sáng có quầng nhỏ làm điểm nhấn cụm sao */
+  for (let i = 0; i < 42; i++) {
+    const fx = rnd(), x = 30 + fx * 1440;
+    const y = 220 + (gauss() - 0.5) * 170;
+    blob(x, y, 9 + rnd() * 10, "220,232,255", 0.5);
+    g.fillStyle = `rgba(255,255,255,${0.75 + rnd() * 0.25})`;
+    g.beginPath(); g.arc(x, y, 1.3 + rnd() * 0.9, 0, 6.29); g.fill();
+  }
   return c;
 })();
 
@@ -432,11 +492,16 @@ function hillY(x) {
   return H * 0.9 - Math.sin(t * Math.PI * 0.85 + 0.35) * H * 0.045 - Math.pow(Math.max(0, t - 0.55), 2) * H * 0.55;
 }
 function sunPos() {
-  /* Cung mặt trời/trăng dịch trái + hẹp lại: lúc sunset mặt trời
-     nằm gọn trên mặt hồ (x ≈ 0.73W), không bị tán cây anh đào ở
-     0.8W cắt ngang thân như quỹ đạo cũ */
-  const cx = W * 0.46, cy = horizonY();
-  const rx = W * 0.3, ry = H * 0.46;
+  /* Quỹ đạo dịch trái + THẤP xuống thêm (QA mắt lần 2): lúc
+     sunset mặt trời cũ ở (0.72W, 0.40H) bị sườn núi xa (đường
+     silhouette tại đó ≈ 0.40H) cắt ngang đáy và tán cây phải
+     (mép trái ≈ 0.65W) che một phần. Quỹ đạo mới: sunset →
+     tâm (0.60W, 0.44H) nằm trong khe sáng giữa đồi trái và cây
+     phải, mép phải đĩa 0.637W < 0.65W nên không chạm tán cây,
+     đáy đĩa chỉ tựa nhẹ lên sườn xa (≈ 0.48H tại 0.60W) như
+     mặt trời chạm bờ hồ. Dawn đối xứng (0.17W, 0.44H). */
+  const cx = W * 0.385, cy = horizonY();
+  const rx = W * 0.245, ry = H * 0.373;
   return { x: cx - rx * Math.cos(Math.PI * cur.sunT), y: cy - ry * Math.sin(Math.PI * cur.sunT) };
 }
 resize();
@@ -549,15 +614,20 @@ function drawSky(t) {
   if (cur.nightF > 0.03) {
     if (cur.nightF > 0.35) {
       const mA = Math.min(1, (cur.nightF - 0.35) / 0.65);
-      /* Quầng mờ của dải: alpha lõi 0.13 — đủ rõ trong ảnh tĩnh
-         (bản cũ 0.05 nên gần như vô hình) */
+      /* Dải ngân hà: sprite tiền xử lý (tinh vân + sao dày + lõi
+         sáng) vẽ xoay dọc trục dải (0, 0.02H) → (W, 0.36H),
+         'lighter' alpha 0.95 — lõi đạt ~0.22 sau lớp grade nên
+         hiện RÕ trong ảnh tĩnh; lớp sao nhấp nháy bên dưới phủ
+         lên trên cho dải có sức sống. Vẽ ở đây = sau nền trời,
+         trước mây tiền cảnh (drawClouds chạy sau drawSky). */
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.13 * mA;
-      for (let i = 0; i < 9; i++) {
-        const fx = 0.04 + i * 0.115;
-        ctx.drawImage(spriteGlow, W * fx - 150, H * (0.34 * fx + 0.03) - 150, 300, 300);
-      }
+      ctx.globalAlpha = 0.95 * mA;
+      const bandLen = Math.hypot(W, H * 0.34) * 1.05;
+      const bandH = bandLen * (440 / 1500);
+      ctx.translate(W * 0.5, H * 0.19);
+      ctx.rotate(Math.atan2(H * 0.34, W));
+      ctx.drawImage(spriteMilkyWay, -bandLen / 2, -bandH / 2, bandLen, bandH);
       ctx.restore();
       for (const s of milkyWay) {
         const tw = 0.6 + 0.4 * Math.sin(t * 1.3 + s.p);
@@ -1158,12 +1228,19 @@ function drawSakuraTree(t) {
      cũ (arc alpha phẳng + chấm highlight trắng cứng) khiến tán
      trông như bong bóng chồng và có đốm trắng lạ lúc sunset */
   const sway = Math.sin(t * 0.7) * 2.5;
+  /* Pha 3 biến thể: ngày → hoàng hôn (tông ấm) → đêm */
+  const wDay = (1 - cur.nightF * 0.85) * (1 - cur.sunsetF * 0.8);
+  const wSun = cur.sunsetF * (1 - cur.nightF) * 0.95;
   blossomBlobs.forEach(([dx, dy, r], i) => {
     const sz = r * 2.9 * s;
     const px2 = bx + (dx + sway) * s, py2 = by + dy * s;
-    if (cur.nightF < 0.98) {
-      ctx.globalAlpha = 1 - cur.nightF * 0.85;
+    if (cur.nightF < 0.98 && wDay > 0.01) {
+      ctx.globalAlpha = wDay;
       ctx.drawImage(spriteBlossom.day[i % 2], px2 - sz / 2, py2 - sz / 2, sz, sz);
+    }
+    if (cur.nightF < 0.98 && wSun > 0.01) {
+      ctx.globalAlpha = wSun;
+      ctx.drawImage(spriteBlossom.sunset[i % 2], px2 - sz / 2, py2 - sz / 2, sz, sz);
     }
     if (cur.nightF > 0.02) {
       ctx.globalAlpha = Math.min(1, cur.nightF * 1.1);
@@ -1289,12 +1366,18 @@ function drawForeground(t) {
      ngoài tiêu cự — hết cảnh vòng tròn đặc chồng nhau */
   ctx.save();
   try { ctx.filter = "blur(2.2px)"; } catch (e) { /* bỏ qua nếu không hỗ trợ */ }
+  const fgWDay = (1 - cur.nightF * 0.85) * (1 - cur.sunsetF * 0.8);
+  const fgWSun = cur.sunsetF * (1 - cur.nightF) * 0.95;
   for (const clusters of [fgClustersL, fgClustersR]) {
     clusters.forEach(([fx, fy, r], i) => {
       const sz = r * 3.6 * s;
-      if (cur.nightF < 0.98) {
-        ctx.globalAlpha = (1 - cur.nightF * 0.85) * 0.95;
+      if (cur.nightF < 0.98 && fgWDay > 0.01) {
+        ctx.globalAlpha = fgWDay * 0.95;
         ctx.drawImage(spriteBlossom.day[i % 2], fx * W - sz / 2, fy * H - sz / 2, sz, sz);
+      }
+      if (cur.nightF < 0.98 && fgWSun > 0.01) {
+        ctx.globalAlpha = fgWSun * 0.95;
+        ctx.drawImage(spriteBlossom.sunset[i % 2], fx * W - sz / 2, fy * H - sz / 2, sz, sz);
       }
       if (cur.nightF > 0.02) {
         ctx.globalAlpha = Math.min(1, cur.nightF * 1.1) * 0.95;
