@@ -58,6 +58,28 @@ html, body {
 }
 #skyCanvas:active { cursor: grabbing; }
 
+/* ---------- Lớp phủ điện ảnh: vignette + hạt nhiễu phim ---------- */
+#vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(12,6,28,0.16) 82%, rgba(8,4,20,0.34) 100%);
+}
+.grain {
+  position: fixed;
+  inset: -70px;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grainShift 1.2s steps(4) infinite alternate;
+}
+@keyframes grainShift {
+  from { transform: translate(0, 0); }
+  to   { transform: translate(-26px, 18px); }
+}
+
 /* ---------- Loader mở đầu ---------- */
 #loader {
   position: fixed;
@@ -222,4 +244,5 @@ html, body {
   .loader-inner { animation: none; }
   #loader { transition: none; }
   .quote { transition: none; }
+  .grain { animation: none; }
 }
