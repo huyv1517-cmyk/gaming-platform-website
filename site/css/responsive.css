@@ -1,0 +1,63 @@
+/* ============================================================
+   RESPONSIVE TỰ THIẾT KẾ — mẫu Figma chỉ có bản desktop 1440px,
+   phần này do đội tự suy ra cho tablet và mobile (cả 2 trang).
+   Thứ tự: 1024px (tablet ngang) → 768px (mobile lớn) → 480px.
+   ============================================================ */
+
+/* --- Màn hình vừa: tối đa 1024px --- */
+@media (max-width: 1024px) {
+  section { padding: 56px 20px; }
+  /* Lưới game thịnh hành và dự án gập từ nhiều cột xuống 2 cột */
+  .trending-grid { grid-template-columns: repeat(2, 1fr); }
+  .projects-grid { grid-template-columns: repeat(2, 1fr); }
+  .testi-grid { grid-template-columns: repeat(2, 1fr); }
+  /* Hero giữ 2 cột nhưng ảnh tay cầm thu nhỏ lại */
+  .hero { gap: 26px; }
+  .hero-media img { max-width: 88%; margin: 0 auto; }
+  .about-grid, .video-section { gap: 32px; }
+  /* Chân trang 4 cột gập còn 2 cột */
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* --- Tablet dọc / mobile lớn: tối đa 768px --- */
+@media (max-width: 768px) {
+  /* Menu ngang chuyển thành nút hamburger + panel trượt xuống */
+  .menu-toggle { display: flex; }
+  .main-nav {
+    position: absolute; top: 76px; left: 16px; right: 16px;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 16px;
+    padding: 10px 18px; z-index: 50;
+    opacity: 0; transform: translateY(-12px); pointer-events: none;
+    transition: opacity 300ms ease, transform 300ms ease;
+  }
+  .main-nav.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .main-nav ul { flex-direction: column; gap: 4px; }
+  .main-nav li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .main-nav li:last-child { border-bottom: none; }
+  /* Thanh icon dọc ẩn trên mobile để tránh rối mắt (ghi chú trong README) */
+  .side-rail { display: none; }
+  /* Các khối 2 cột gập thành 1 cột: chữ trên, ảnh dưới */
+  .hero { grid-template-columns: 1fr; padding-top: 36px; }
+  .hero-media img { max-width: 76%; }
+  .duo { grid-template-columns: 1fr; }
+  .about-grid, .video-section { grid-template-columns: 1fr; }
+  .about-media img { aspect-ratio: 16 / 10; }
+  /* Trang 2: thẻ lớn, hai cột văn bản và testimonials cũng gập 1 cột */
+  .p2-cards, .p2-textcols { grid-template-columns: 1fr; }
+  .testi-grid { grid-template-columns: 1fr; }
+  .section-head { flex-wrap: wrap; }
+}
+
+/* --- Mobile nhỏ: tối đa 480px (gồm bề rộng kiểm 375px) --- */
+@media (max-width: 480px) {
+  body { font-size: 16px; }
+  section { padding: 44px 16px; }
+  /* Mọi lưới về 1 cột, nút kêu gọi ở hero kéo full chiều ngang */
+  .trending-grid, .projects-grid { grid-template-columns: 1fr; }
+  .hero .btn { width: 100%; justify-content: center; }
+  .hero-media img { max-width: 100%; }
+  .footer-grid { grid-template-columns: 1fr; }
+  .footer-social { margin-top: 6px; }
+  .play-btn { width: 60px; height: 60px; }
+  .watermark-band .controller-outline { width: 220px; height: 220px; }
+}
