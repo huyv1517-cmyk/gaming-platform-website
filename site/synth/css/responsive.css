@@ -1,0 +1,33 @@
+/* ============================================================
+   RESPONSIVE — NEON SYNTH LAB
+   ============================================================ */
+
+/* Tablet: thu gọn panel + pads vẫn 3 cột nhưng thấp hơn */
+@media (max-width: 860px) {
+  body { padding: 24px 12px 8px; }
+  .panel { padding: 20px 16px 22px; border-radius: 16px; }
+  #vizCanvas { height: 150px; }
+  .keys { height: 190px; }
+  .pad { min-height: 92px; padding: 16px 14px 12px; }
+  .pad span { font-size: 1.1rem; }
+}
+
+/* Mobile: pads 3 cột x 2 hàng -> co chữ; điều khiển xếp dọc */
+@media (max-width: 560px) {
+  .hero-tag { font-size: .68rem; }
+  .controls { gap: 14px 18px; }
+  .ctl input[type="range"] { width: 128px; }
+  .ctl-bpm input[type="range"] { width: 150px; }
+  .pads { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pad { min-height: 84px; border-radius: 12px; }
+  .pad small { display: none; }
+  .keys { height: 170px; min-width: 560px; }
+  .seq-grid { grid-template-rows: repeat(4, 34px); min-width: 580px; }
+  .btn-play { padding: 12px 24px; }
+}
+
+/* Màn rất nhỏ: pads xuống 2 cột x 3 hàng cho dễ bấm */
+@media (max-width: 380px) {
+  .pads { grid-template-columns: repeat(2, 1fr); }
+  .pad { min-height: 78px; }
+}

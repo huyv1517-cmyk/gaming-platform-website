@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FLOW — Generative Art Studio</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<!-- ===== Thanh công cụ chính ===== -->
+<header class="toolbar">
+  <div class="brand">
+    <span class="brand-mark">◉</span>
+    <div class="brand-text">
+      <h1>FLOW</h1>
+      <p>Generative Art Studio</p>
+    </div>
+  </div>
+
+  <!-- Chuyển 3 chế độ sáng tác -->
+  <nav class="mode-tabs" aria-label="Art modes">
+    <button type="button" class="mode-tab active" data-mode="kaleido">Kaleidoscope</button>
+    <button type="button" class="mode-tab" data-mode="flow">Flow Field</button>
+    <button type="button" class="mode-tab" data-mode="orbit">Orbital Ribbons</button>
+  </nav>
+
+  <!-- Bảng màu preset + random -->
+  <div class="palette-group" aria-label="Color palettes">
+    <button type="button" class="palette-btn active" data-palette="sunset"><span class="swatches"><i style="--c:#ff6b6b"></i><i style="--c:#ffa36c"></i><i style="--c:#ffd93d"></i><i style="--c:#ff5e8a"></i></span>Sunset</button>
+    <button type="button" class="palette-btn" data-palette="ocean"><span class="swatches"><i style="--c:#48cae4"></i><i style="--c:#00b4d8"></i><i style="--c:#06d6a0"></i><i style="--c:#caf0f8"></i></span>Ocean</button>
+    <button type="button" class="palette-btn" data-palette="neon"><span class="swatches"><i style="--c:#f72585"></i><i style="--c:#7209b7"></i><i style="--c:#00f5d4"></i><i style="--c:#fee440"></i></span>Neon</button>
+    <button type="button" class="palette-btn" data-palette="mono"><span class="swatches"><i style="--c:#ffffff"></i><i style="--c:#cfcfcf"></i><i style="--c:#8a8a8a"></i><i style="--c:#4a4a4a"></i></span>Mono</button>
+    <button type="button" class="palette-btn" data-palette="candy"><span class="swatches"><i style="--c:#ff8fab"></i><i style="--c:#ffc2d1"></i><i style="--c:#a2d2ff"></i><i style="--c:#bdb2ff"></i></span>Candy</button>
+    <button type="button" id="btnPaletteRandom" class="tool-btn" title="Generate a random palette">🎲 Random</button>
+  </div>
+
+  <!-- Công cụ riêng cho Kaleidoscope -->
+  <div class="tool-group" id="toolsKaleido">
+    <label class="slider-label">Mirrors <span id="symVal">8</span>
+      <input type="range" id="symRange" min="2" max="16" step="1" value="8">
+    </label>
+    <label class="slider-label">Brush <span id="brushVal">4</span>
+      <input type="range" id="brushRange" min="1" max="24" step="1" value="4">
+    </label>
+    <label class="check-label"><input type="checkbox" id="rainbowToggle"> Rainbow</label>
+    <button type="button" id="btnAuto" class="tool-btn" title="Let a bot draw for you">🤖 Auto-draw</button>
+  </div>
+
+  <!-- Công cụ riêng cho Flow Field -->
+  <div class="tool-group hidden" id="toolsFlow">
+    <button type="button" id="btnRelease" class="tool-btn accent" title="Release a new wave of particles">🌊 Release particles</button>
+    <span class="tool-hint">Move your cursor to stir the wind</span>
+  </div>
+
+  <!-- Công cụ riêng cho Orbital Ribbons -->
+  <div class="tool-group hidden" id="toolsOrbit">
+    <span class="tool-hint">Click the canvas to move the orbit center</span>
+  </div>
+
+  <!-- Hành động chung -->
+  <div class="action-group">
+    <button type="button" id="btnUndo" class="tool-btn" title="Undo last stroke">↩ Undo</button>
+    <button type="button" id="btnClear" class="tool-btn" title="Clear the canvas">🧹 Clear</button>
+    <button type="button" id="btnSave" class="tool-btn accent" title="Download as PNG">💾 Save PNG</button>
+    <button type="button" id="btnFull" class="tool-btn" title="Toggle fullscreen">⛶ Fullscreen</button>
+  </div>
+</header>
+
+<!-- ===== Sân khấu vẽ ===== -->
+<main class="stage">
+  <canvas id="artCanvas"></canvas>
+  <p class="stage-hint" id="stageHint">Drag on the canvas — every stroke blooms into a mandala.</p>
+</main>
+
+<!-- ===== Dải tác phẩm đã lưu ===== -->
+<section class="gallery">
+  <h2>Your works</h2>
+  <div id="galleryStrip" class="gallery-strip">
+    <p class="gallery-empty" id="galleryEmpty">Nothing saved yet — make something beautiful and hit Save PNG.</p>
+  </div>
+</section>
+
+<!-- ===== Lớp phủ xem ảnh lớn ===== -->
+<div id="workOverlay" class="overlay" hidden>
+  <button type="button" id="overlayClose" class="overlay-close" aria-label="Close">✕</button>
+  <img id="overlayImg" alt="Saved artwork, enlarged">
+</div>
+
+<script src="js/flow.js"></script>
+</body>
+</html>

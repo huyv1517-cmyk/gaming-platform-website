@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON SYNTH LAB — Playable Electronic Music Lab</title>
+<meta name="description" content="A playable neon synth lab in your browser: synth keyboard, drum pads and a 16-step sequencer, all synthesized live with Web Audio.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<!-- ===== HERO KINETIC ===== -->
+<header class="hero">
+  <p class="hero-tag">// BROWSER ELECTRONIC MUSIC LAB — NO SAMPLES, ALL SYNTHESIZED LIVE</p>
+  <h1 class="hero-title" id="heroTitle" aria-label="NEON SYNTH LAB"></h1>
+  <p class="hero-sub">Play the keys, punch the pads, program the sequencer. Every sound is generated in real time with the Web Audio API.</p>
+</header>
+
+<!-- ===== VISUALIZER ===== -->
+<section class="panel viz-panel" aria-label="Audio visualizer">
+  <canvas id="vizCanvas" width="1200" height="220"></canvas>
+  <p class="viz-hint" id="vizHint">Tap any key or pad to power up the lab &#9889;</p>
+</section>
+
+<main>
+  <!-- ===== SYNTH KEYBOARD ===== -->
+  <section class="panel" aria-label="Synth keyboard">
+    <div class="panel-head">
+      <h2><span class="dot dot-pink"></span>SYNTH KEYS</h2>
+      <p class="panel-note">Mouse, touch, or your computer keyboard — lower row A W S E D… and upper row Q 2 3 4…</p>
+    </div>
+
+    <div class="controls">
+      <label class="ctl">
+        <span>Waveform</span>
+        <select id="waveSelect">
+          <option value="sine">Sine</option>
+          <option value="square">Square</option>
+          <option value="sawtooth" selected>Sawtooth</option>
+          <option value="triangle">Triangle</option>
+        </select>
+      </label>
+      <label class="ctl">
+        <span>Attack <em id="attackVal">0.01s</em></span>
+        <input type="range" id="attackRange" min="0.005" max="0.4" step="0.005" value="0.01">
+      </label>
+      <label class="ctl">
+        <span>Decay <em id="decayVal">0.60s</em></span>
+        <input type="range" id="decayRange" min="0.1" max="1.8" step="0.05" value="0.6">
+      </label>
+      <label class="ctl">
+        <span>Volume <em id="volumeVal">80%</em></span>
+        <input type="range" id="volumeRange" min="0" max="100" step="1" value="80">
+      </label>
+      <label class="ctl ctl-check">
+        <span>Echo Delay</span>
+        <button type="button" id="delayToggle" class="toggle" aria-pressed="false">OFF</button>
+      </label>
+    </div>
+
+    <div class="keys-scroll">
+      <div id="keys" class="keys" aria-label="Piano keyboard, 2 octaves from C4"></div>
+    </div>
+    <p class="keys-note">24 keys &middot; 2 octaves from C4 &middot; black keys included</p>
+  </section>
+
+  <!-- ===== DRUM PADS ===== -->
+  <section class="panel" aria-label="Drum pads">
+    <div class="panel-head">
+      <h2><span class="dot dot-cyan"></span>DRUM PADS</h2>
+      <p class="panel-note">Six synthesized drums — no audio files, just oscillators &amp; noise.</p>
+    </div>
+    <div class="pads">
+      <button type="button" class="pad pad-kick" data-drum="kick"><span>KICK</span><small>space-maker</small></button>
+      <button type="button" class="pad pad-snare" data-drum="snare"><span>SNARE</span><small>crack</small></button>
+      <button type="button" class="pad pad-hihat" data-drum="hihat"><span>HIHAT</span><small>sizzle</small></button>
+      <button type="button" class="pad pad-clap" data-drum="clap"><span>CLAP</span><small>hands</small></button>
+      <button type="button" class="pad pad-tom" data-drum="tom"><span>TOM</span><small>boomer</small></button>
+      <button type="button" class="pad pad-cymbal" data-drum="cymbal"><span>CYMBAL</span><small>crash</small></button>
+    </div>
+  </section>
+
+  <!-- ===== STEP SEQUENCER ===== -->
+  <section class="panel" aria-label="Step sequencer">
+    <div class="panel-head">
+      <h2><span class="dot dot-violet"></span>STEP SEQUENCER</h2>
+      <p class="panel-note">16 steps &times; 4 rows. Toggle the cells, press play, ride the BPM.</p>
+    </div>
+
+    <div class="seq-controls">
+      <button type="button" id="btnPlaySeq" class="btn-play">&#9654; PLAY</button>
+      <label class="ctl ctl-bpm">
+        <span>BPM <em id="bpmVal">122</em></span>
+        <input type="range" id="bpmRange" min="80" max="160" step="1" value="122">
+      </label>
+      <div class="seq-presets">
+        <span class="presets-label">Preset beats:</span>
+        <button type="button" class="btn-chip" id="btnPresetHouse">House</button>
+        <button type="button" class="btn-chip" id="btnPresetHiphop">Hip-hop</button>
+        <button type="button" class="btn-chip btn-clear" id="btnClearSeq">Clear</button>
+      </div>
+    </div>
+
+    <div class="seq-scroll">
+      <div id="seqGrid" class="seq-grid" aria-label="Sequencer grid, 16 steps by 4 rows"></div>
+    </div>
+    <div class="seq-legend">
+      <span><i class="sw sw-kick"></i>Kick</span>
+      <span><i class="sw sw-snare"></i>Snare</span>
+      <span><i class="sw sw-hihat"></i>HiHat</span>
+      <span><i class="sw sw-lead"></i>Lead Bass</span>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>NEON SYNTH LAB — built with raw Web Audio. Headphones recommended &#127911;</p>
+</footer>
+
+<script src="js/synth.js"></script>
+</body>
+</html>
