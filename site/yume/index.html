@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>YUME ゆめ — a small dream world</title>
+<meta name="description" content="YUME ゆめ — a dreamy anime world drawn entirely with code. Drift through dawn, day, sunset and night.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<!-- Màn hình chờ mở đầu: pastel, chữ YUME hiện dần rồi tan -->
+<div id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <p class="loader-title">YUME</p>
+    <p class="loader-sub">ゆめ · a small dream world</p>
+  </div>
+</div>
+
+<!-- Canvas vẽ toàn bộ cảnh: trời, núi, hồ, cây anh đào... -->
+<canvas id="skyCanvas"></canvas>
+
+<!-- Lớp giao diện phủ lên trên cảnh -->
+<div class="ui">
+
+  <header class="ui-top">
+    <div class="logo">YUME <span class="logo-jp">ゆめ</span></div>
+
+    <!-- 3 công tắc âm thanh: nhạc lofi / âm môi trường / mưa -->
+    <div class="sound-group" role="group" aria-label="Sound toggles">
+      <button type="button" class="sound-btn" data-sound="music" aria-pressed="false">Music</button>
+      <button type="button" class="sound-btn" data-sound="ambience" aria-pressed="false">Ambience</button>
+      <button type="button" class="sound-btn" data-sound="rain" aria-pressed="false">Rain</button>
+    </div>
+  </header>
+
+  <!-- Câu chữ mơ màng giữa cảnh, tự đổi mỗi 14 giây -->
+  <p id="quoteEl" class="quote">the sky is dreaming with you</p>
+
+  <footer class="ui-bottom">
+    <p class="hint">click the lake · drag the clouds · make a wish on the sky</p>
+
+    <!-- Chọn thời khắc: bình minh / ngày / hoàng hôn / đêm / tự động theo giờ máy -->
+    <nav class="time-pills" aria-label="Time of day">
+      <button type="button" class="pill" data-time="dawn">Dawn</button>
+      <button type="button" class="pill" data-time="day">Day</button>
+      <button type="button" class="pill" data-time="sunset">Sunset</button>
+      <button type="button" class="pill" data-time="night">Night</button>
+      <button type="button" class="pill active" data-time="auto">Auto</button>
+    </nav>
+  </footer>
+
+</div>
+
+<script src="js/yume.js"></script>
+</body>
+</html>
