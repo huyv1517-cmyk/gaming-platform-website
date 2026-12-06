@@ -80,6 +80,11 @@ section { padding: 72px 0; }
 }
 @keyframes warnBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .warn-text { flex: 1 1 auto; }
+/* V2: ghi rõ lối thoát thật bằng phím — ma không chặn được phím này */
+.warn-esc {
+  font-weight: 700; letter-spacing: .08em; color: #e0a100;
+  border: 1px dashed #57503e; border-radius: 6px; padding: 2px 8px;
+}
 .warn-actions { display: flex; gap: 8px; }
 #warnBar button {
   font-family: var(--font-body); font-size: 0.82rem; font-weight: 700;
@@ -135,7 +140,7 @@ section { padding: 72px 0; }
 .hero-smudge.on { opacity: 1; }
 
 /* ============ ABOUT ============ */
-#about { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: background-color 1.6s ease; }
+#about { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: background-color 1.6s ease, transform 1.2s ease-in, opacity 1.2s ease-in; }
 .about-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 48px; align-items: start; }
 .about-grid p { color: var(--muted); }
 .skill-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -164,7 +169,7 @@ section { padding: 72px 0; }
 .thumb-4 { background: linear-gradient(135deg, #c48aa0, #6e3350); }
 
 /* ============ TESTIMONIALS ============ */
-#testimonials { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: background-color 1.6s ease; }
+#testimonials { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: background-color 1.6s ease, transform 1.2s ease-in, opacity 1.2s ease-in; }
 .testi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 32px; }
 .testi-grid blockquote {
   margin: 0; background: var(--bg); border: 1px solid var(--line);
@@ -293,6 +298,145 @@ body.haunted-4 #normalWorld { animation: flicker 3.4s linear infinite, tremble .
   transition: border-color .2s ease, color .2s ease;
 }
 #btnRestart:hover { border-color: #e8e6df; color: #fff; }
+
+/* ============================================================
+   V2 — BẢN NHẬP HỒN: đèn pin, bóng ma trong trang, con trỏ ma,
+   vết nứt, web nát dần và chữ hero rụng.
+   ============================================================ */
+
+/* Section cần position: relative để bóng ma trong trang bám vào */
+#normalWorld section { position: relative; }
+
+/* Các khối chính có transition transform dài để hiệu ứng rụng (.fall) mượt */
+#normalWorld .site-header, #normalWorld .site-footer {
+  transition: transform 1.2s ease-in, opacity 1.2s ease-in;
+}
+
+/* --- ĐÈN PIN: vòng sáng theo con trỏ, ngoài vòng là đen đặc --- */
+#flashlight {
+  position: fixed; inset: 0; z-index: 30;
+  --fx: 50%; --fy: 40%;
+  background: radial-gradient(circle 230px at var(--fx) var(--fy),
+    rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, .38) 52%,
+    rgba(0, 0, 0, .94) 80%, rgba(0, 0, 0, .99) 100%);
+  opacity: 0; pointer-events: none;
+  transition: opacity 1.4s ease;
+}
+body.haunted-3 #flashlight,
+body.haunted-4 #flashlight,
+body.haunted-5 #flashlight { opacity: 1; }
+/* Mức 5: vòng sáng hẹp lại, bóng tối đặc hơn */
+body.haunted-5 #flashlight {
+  background: radial-gradient(circle 175px at var(--fx) var(--fy),
+    rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, .5) 50%,
+    rgba(0, 0, 0, .97) 78%, #000 100%);
+}
+
+/* Đôi mắt phát sáng trong bóng tối — JS tạo phần tử .dark-eyes tạm thời */
+.dark-eyes {
+  position: fixed; z-index: 31; width: 52px; height: 16px;
+  pointer-events: none; opacity: 0; transition: opacity .8s ease;
+  background:
+    radial-gradient(circle 5px at 12px 8px, rgba(255, 240, 200, .95) 0 40%, rgba(255, 240, 200, 0) 70%),
+    radial-gradient(circle 5px at 40px 8px, rgba(255, 240, 200, .95) 0 40%, rgba(255, 240, 200, 0) 70%);
+}
+.dark-eyes.show { opacity: .85; }
+
+/* --- VẾT NỨT góc màn hình: opacity tăng theo mức --- */
+#cracks {
+  position: fixed; top: 0; right: 0; z-index: 55;
+  width: min(44vmin, 360px);
+  pointer-events: none; opacity: 0;
+  transition: opacity 2.5s ease;
+}
+#cracks svg { display: block; width: 100%; height: auto; }
+#cracks path { stroke: rgba(18, 16, 13, .85); stroke-width: 2; fill: none; }
+body.haunted-3 #cracks { opacity: .35; }
+body.haunted-4 #cracks { opacity: .65; }
+body.haunted-5 #cracks { opacity: .95; }
+
+/* --- BÓNG MA ĐỨNG TRONG TRANG (khác #figure chỉ hiện lúc tắt phụt) --- */
+#figureInPage {
+  position: absolute; bottom: 8px; left: 4%;
+  width: 104px; z-index: 5;
+  opacity: 0; pointer-events: none;
+  transition: opacity 1.1s ease, left 1.6s ease;
+}
+#figureInPage svg {
+  display: block; width: 100%; height: auto;
+  fill: rgba(8, 7, 6, .88);
+  filter: drop-shadow(0 0 14px rgba(0, 0, 0, .35));
+}
+#figureInPage .fig-eye { fill: #cfd3dd; opacity: .5; }
+#figureInPage.show { opacity: 1; }
+
+/* --- CON TRỎ MA + ĐƯỜNG NỐI --- */
+#phantomCursor {
+  position: fixed; left: 0; top: 0; z-index: 96;
+  width: 26px; height: 30px;
+  pointer-events: none; opacity: 0;
+  transition: opacity .45s ease;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .45));
+}
+#phantomCursor.show { opacity: .85; }
+#dragLine {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 94; pointer-events: none; opacity: 0;
+  transition: opacity .3s ease;
+}
+#dragLine.show { opacity: 1; }
+#dragLine line { stroke: rgba(210, 210, 220, .55); stroke-width: 1.5; stroke-dasharray: 5 5; }
+/* Phần tử bị con trỏ ma "click" trúng */
+.phantom-clicked { outline: 2px solid rgba(160, 30, 30, .75) !important; outline-offset: 3px; }
+
+/* --- WEB NÁT DẦN theo mức --- */
+/* Mức 4: các section lệch vị trí nhẹ, màu bị rút sang xám */
+body.haunted-4 #normalWorld { filter: saturate(.65) contrast(1.03); }
+body.haunted-4 #works { transform: translateX(7px); }
+body.haunted-4 #testimonials { transform: translateX(-9px) rotate(-.25deg); }
+body.haunted-4 #contact { transform: translateX(5px); }
+/* Mức 5: lệch mạnh hơn, thẻ works trượt khỏi hàng, màu xám đỏ */
+body.haunted-5 #normalWorld { filter: saturate(.4) contrast(1.08) hue-rotate(-12deg); }
+body.haunted-5 #about { transform: translateX(-12px) rotate(.3deg); }
+body.haunted-5 #works { transform: translateX(14px); }
+body.haunted-5 .work-card { transform: rotate(-1.1deg) translateY(5px); }
+body.haunted-5 .work-card:nth-child(even) { transform: rotate(1.3deg) translateY(9px); }
+
+/* Chữ hero: mỗi chữ là 1 span, mức 5 sẽ rụng xuống (JS gán --dx/--rot + class .fallen) */
+.hero-letter {
+  display: inline-block;
+  transition: transform 1.1s cubic-bezier(.5, -.1, .7, .4), opacity 1.1s ease;
+  will-change: transform;
+}
+.hero-letter.fallen {
+  transform: translate(var(--dx, 0px), 48vh) rotate(var(--rot, 0deg));
+  opacity: .8;
+}
+
+/* --- KẾT V2: xé trang + mọi section rụng xuống --- */
+@keyframes tearJitter {
+  0%, 100% { transform: translateX(0) skewX(0); }
+  25% { transform: translateX(-14px) skewX(-1.2deg); }
+  50% { transform: translateX(11px) skewX(1deg); }
+  75% { transform: translateX(-7px) skewX(-.6deg); }
+}
+body.tearing #normalWorld { animation: tearJitter .18s linear infinite; }
+.fall {
+  transform: translateY(120vh) rotate(8deg) !important;
+  opacity: .15;
+}
+
+/* Nút Leave khi bỏ chạy dùng transform — cho nó chuyển động mượt */
+#btnLeave { transition: transform .35s ease, border-color .2s ease, color .2s ease; }
+
+/* Giảm chuyển động — tắt toàn bộ phần v2 nặng */
+@media (prefers-reduced-motion: reduce) {
+  #flashlight, #phantomCursor, #dragLine { display: none !important; }
+  .fall { transform: none !important; opacity: 1; }
+  .hero-letter.fallen { transform: none !important; }
+  body.tearing #normalWorld { animation: none; }
+  body.haunted-4 #normalWorld, body.haunted-5 #normalWorld { filter: none; }
+}
 
 /* ============================================================
    GIẢM CHUYỂN ĐỘNG — không nhấp nháy, không rung, không chớp gắt

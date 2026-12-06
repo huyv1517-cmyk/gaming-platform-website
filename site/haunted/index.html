@@ -14,6 +14,7 @@
 <div id="warnBar" role="note">
   <span class="warn-dot" aria-hidden="true"></span>
   <span class="warn-text">This page contains flashing lights and sudden sounds.</span>
+  <span class="warn-esc">ESC = escape</span>
   <span class="warn-actions">
     <button id="btnSound" type="button">Sound: Off</button>
     <button id="btnLeave" type="button">Leave</button>
@@ -40,7 +41,7 @@
     <section id="hero">
       <div class="wrap">
         <p class="hero-kicker corruptible">Designer &amp; Developer — Portland, OR</p>
-        <h1 class="corruptible">Welcome to my portfolio</h1>
+        <h1 class="corruptible" id="heroTitle"><span class="hero-letter">W</span><span class="hero-letter">e</span><span class="hero-letter">l</span><span class="hero-letter">c</span><span class="hero-letter">o</span><span class="hero-letter">m</span><span class="hero-letter">e</span><span class="hero-letter">&nbsp;</span><span class="hero-letter">t</span><span class="hero-letter">o</span><span class="hero-letter">&nbsp;</span><span class="hero-letter">m</span><span class="hero-letter">y</span><span class="hero-letter">&nbsp;</span><span class="hero-letter">p</span><span class="hero-letter">o</span><span class="hero-letter">r</span><span class="hero-letter">t</span><span class="hero-letter">f</span><span class="hero-letter">o</span><span class="hero-letter">l</span><span class="hero-letter">i</span><span class="hero-letter">o</span></h1>
         <p class="hero-sub corruptible">I build clean, friendly websites for small studios and brave startups. Take a look around — everything here is perfectly normal.</p>
         <div class="hero-cta">
           <a class="btn btn-dark" href="#works">See my work</a>
@@ -147,6 +148,16 @@
         </form>
       </div>
     </section>
+
+    <!-- V2: bóng ma đứng ngay trong trang — JS sẽ dời nó vào section đang xem, mỗi lần gần trung tâm hơn -->
+    <div id="figureInPage" aria-hidden="true">
+      <svg viewBox="0 0 100 260" role="img" aria-label="A dark figure standing in the page">
+        <ellipse cx="50" cy="30" rx="16" ry="21"/>
+        <path d="M50 46 C 35 58, 30 112, 32 260 L 68 260 C 70 112, 65 58, 50 46 Z"/>
+        <circle class="fig-eye" cx="44" cy="30" r="1.7"/>
+        <circle class="fig-eye" cx="56" cy="30" r="1.7"/>
+      </svg>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -160,6 +171,31 @@
 
 <!-- Lớp phủ: canvas vệt khói theo con trỏ -->
 <canvas id="smokeCanvas" aria-hidden="true"></canvas>
+
+<!-- V2: lớp phủ đèn pin — từ mức 3, chỉ vòng sáng quanh con trỏ là nhìn rõ -->
+<div id="flashlight" aria-hidden="true"></div>
+
+<!-- V2: vết nứt ở góc màn hình, đậm dần theo mức hỏng -->
+<div id="cracks" aria-hidden="true">
+  <svg viewBox="0 0 300 300">
+    <path d="M300 0 L252 38 L266 74 L218 108 L232 142 L188 168"/>
+    <path d="M266 74 L228 66 L204 92"/>
+    <path d="M218 108 L176 96 L150 128"/>
+    <path d="M300 62 L268 96 L282 132 L244 158"/>
+    <path d="M252 38 L216 22 L188 44"/>
+    <path d="M232 142 L196 148 L172 176"/>
+  </svg>
+</div>
+
+<!-- V2: con trỏ ma — tự trượt đi "click" đồ của người dùng khi bị nhập hồn -->
+<div id="phantomCursor" aria-hidden="true">
+  <svg viewBox="0 0 24 28" width="26" height="30">
+    <path d="M4 2 L21 15.5 L13 17 L16.2 24.5 L13.2 26 L10 18.4 L4.5 22.5 Z" fill="rgba(232,232,238,.82)" stroke="rgba(10,10,12,.45)" stroke-width="1"/>
+  </svg>
+</div>
+
+<!-- V2: đường nối tạm khi con trỏ ma "nắm" con trỏ thật của người dùng -->
+<svg id="dragLine" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0"/></svg>
 
 <!-- Lớp phủ tắt phụt: bóng tối + bóng người + mặt ma -->
 <div id="blackout" aria-hidden="true">
@@ -187,7 +223,7 @@
 
 <!-- Màn hình kết: trang đã "chết" -->
 <div id="deadScreen" hidden>
-  <p class="dead-line">it's behind you now.</p>
+  <p class="dead-line"><span id="deadText">it's behind you now.</span></p>
   <button id="btnRestart" type="button">Run it back</button>
 </div>
 

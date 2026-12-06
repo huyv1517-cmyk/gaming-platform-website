@@ -19,6 +19,10 @@
   .work-thumb { height: 150px; }
   /* Bóng ma ở stage cao nhất không vượt quá bề ngang màn hình nhỏ */
   #figure.stage-3 { width: 190px; }
+  /* V2: vết nứt và bóng ma trong trang thu nhỏ theo màn hình */
+  #cracks { width: 240px; }
+  #figureInPage { width: 84px; }
+  #phantomCursor { width: 22px; height: 26px; }
 }
 
 /* --- Mobile nhỏ: tối đa 480px --- */
@@ -32,4 +36,7 @@
   #figure.stage-2 { width: 128px; }
   #figure.stage-3 { width: 158px; }
   #scareFace { width: 78vmin; }
+  /* V2: bản đồ vết nứt nhỏ lại, bóng ma trong trang gọn hơn */
+  #cracks { width: 180px; }
+  #figureInPage { width: 68px; }
 }
