@@ -146,6 +146,8 @@
           </label>
           <button class="btn btn-dark" type="button">Send message</button>
         </form>
+        <!-- V3: dòng chữ nhỏ xuất hiện sau khi hộp "xin vị trí giả" bị đóng -->
+        <p id="locateNote" hidden>it already knows.</p>
       </div>
     </section>
 
@@ -154,8 +156,11 @@
       <svg viewBox="0 0 100 260" role="img" aria-label="A dark figure standing in the page">
         <ellipse cx="50" cy="30" rx="16" ry="21"/>
         <path d="M50 46 C 35 58, 30 112, 32 260 L 68 260 C 70 112, 65 58, 50 46 Z"/>
-        <circle class="fig-eye" cx="44" cy="30" r="1.7"/>
-        <circle class="fig-eye" cx="56" cy="30" r="1.7"/>
+        <!-- V3: tròng trắng + con ngươi riêng (.pupil) để JS cho mắt dõi theo con trỏ -->
+        <circle class="fig-eye" cx="44" cy="30" r="2.6"/>
+        <circle class="fig-eye" cx="56" cy="30" r="2.6"/>
+        <circle class="pupil" cx="44" cy="30" r="1.2"/>
+        <circle class="pupil" cx="56" cy="30" r="1.2"/>
       </svg>
     </div>
   </main>
@@ -163,6 +168,8 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <span>© 2026 Alex Carter</span>
+      <!-- V3: dòng lỗi nhỏ còn sót lại sau màn hình lỗi giả -->
+      <span id="errorNote" hidden>error: it is inside the page now</span>
       <span class="corruptible">Built by hand. No templates, no trackers, no ghosts.</span>
     </div>
   </footer>
@@ -224,7 +231,38 @@
 <!-- Màn hình kết: trang đã "chết" -->
 <div id="deadScreen" hidden>
   <p class="dead-line"><span id="deadText">it's behind you now.</span></p>
+  <!-- V3: dòng hai ở finale — "nó" gõ thêm sau dòng chính -->
+  <p class="dead-line dead-line-2"><span id="deadText2"></span></p>
   <button id="btnRestart" type="button">Run it back</button>
+</div>
+
+<!-- V3: chữ chớp loé (subliminal) — hiện 120ms ở vị trí ngẫu nhiên rồi biến mất -->
+<div id="subliminalWord" aria-hidden="true"></div>
+
+<!-- V3: thanh tải file GIẢ — chỉ là phần tử trong trang, không tải gì thật -->
+<div id="fakeDownload" hidden role="presentation">
+  <p class="dl-title">downloading <strong>your_reflection.jpg</strong></p>
+  <div class="dl-bar"><div class="dl-fill"></div></div>
+  <p class="dl-status"><span class="dl-pct">0%</span><span class="dl-done" hidden>saved to your nightmares</span></p>
+</div>
+
+<!-- V3: hộp xin vị trí GIẢ kiểu trình duyệt — không gọi API vị trí thật -->
+<div id="fakeLocate" hidden role="presentation">
+  <p class="loc-text"><strong>alexcarter.dev</strong> wants to know your location</p>
+  <div class="loc-actions">
+    <button type="button" class="locate-btn" data-loc="block">Block</button>
+    <button type="button" class="locate-btn" data-loc="allow">Allow</button>
+  </div>
+</div>
+
+<!-- V3: màn hình lỗi trình duyệt GIẢ (parody giao diện lỗi chung) -->
+<div id="fakeError" hidden role="presentation">
+  <div class="err-box">
+    <p class="err-icon" aria-hidden="true">:(</p>
+    <h2 class="err-title">Aw, snap!</h2>
+    <p class="err-sub">Something went wrong while displaying this page.</p>
+    <button type="button" id="fakeReload">Reload</button>
+  </div>
 </div>
 
 <script src="js/haunted.js"></script>

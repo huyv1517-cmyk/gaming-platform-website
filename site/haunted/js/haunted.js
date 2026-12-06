@@ -112,11 +112,12 @@
     for (var i = 1; i <= MAX_LEVEL; i++) {
       body.classList.toggle("haunted-" + i, i === corruption);
     }
-    /* Mức 4 trở lên: tiêu đề tab tự đổi */
+    /* Mức 4 trở lên: tiêu đề tab tự đổi (V3: luân phiên cả biến thể gọi tên) */
     if (corruption >= 4) {
-      document.title = "don't look back";
+      startTitleHaunt();
       startDrone();
     } else {
+      stopTitleHaunt();
       document.title = originalTitle;
     }
     /* Đạt mức 3 thì bắt đầu hẹn các cú tắt phụt */
@@ -125,12 +126,22 @@
     if (corruption >= 3) {
       scheduleDarkEyes();
       startHeartbeat();
+      /* V3: mức 3 mở thêm chữ chớp loé subliminal */
+      scheduleSubliminal();
     }
-    if (corruption >= 4) schedulePossession();
+    if (corruption >= 4) {
+      schedulePossession();
+      /* V3: mức 4 mở thêm trò gọi tên + tải file giả + xin vị trí giả */
+      callNameHeading();
+      scheduleFakeDownload();
+      scheduleFakeLocate();
+    }
     /* V2: mức 5 — chữ hero rụng dần, giữ nguyên mức 5 một lúc rồi mới sập hẳn */
     if (corruption >= 5 && !finaleStarted) {
       finaleStarted = true;
       dropHeroLetters();
+      /* V3: trước finale ~12 giây, chớp màn hình lỗi trình duyệt giả */
+      scheduleFakeError();
       finaleTimer = setTimeout(triggerFinale, reducedMotion ? 6000 : 20000);
     }
   }
@@ -446,6 +457,8 @@
       flashlight.style.setProperty("--fx", (e.clientX / window.innerWidth * 100).toFixed(2) + "%");
       flashlight.style.setProperty("--fy", (e.clientY / window.innerHeight * 100).toFixed(2) + "%");
     }
+    /* V3: con ngươi của bóng ma trong trang dõi theo con trỏ */
+    trackPupils(e);
     dodgeLeave(e);
   });
 
@@ -594,7 +607,8 @@
   }
 
   /* ============================================================
-     SỰ KIỆN NHẬP HỒN — từ mức 4, mỗi 18–30 giây chọn ngẫu nhiên 1 trò
+     SỰ KIỆN NHẬP HỒN — từ mức 4, mỗi 12–20 giây chọn ngẫu nhiên 1 trò
+     (V3: nhịp dồn dập hơn bản v2 là 18–30 giây)
      ============================================================ */
   function schedulePossession() {
     if (possessionTimer !== null || reducedMotion) return;
@@ -605,7 +619,7 @@
         events[Math.floor(Math.random() * events.length)]();
       }
       if (corruption >= 4 && !finished) schedulePossession();
-    }, 18000 + Math.random() * 12000);
+    }, 12000 + Math.random() * 8000);
   }
 
   /* Con trỏ ma trượt theo đường cong Bezier tới điểm (x, y) rồi gọi done */
@@ -705,7 +719,8 @@
     }
   }, { passive: true });
 
-  /* Trò 3: form liên hệ tự gõ chữ */
+  /* Trò 3: form liên hệ tự gõ chữ (V3: luân phiên biến thể gọi tên kasuke) */
+  var ghostTypeCount = 0;
   function typeInto(el, text, speed, done) {
     el.value = "";
     var i = 0;
@@ -723,6 +738,18 @@
 
   function ghostTypeEvent() {
     if (!msgInput || !nameInput) return;
+    ghostTypeCount++;
+    if (ghostTypeCount % 2 === 0) {
+      /* V3 — biến thể gọi tên: gõ "kasuke" vào ô tên, dừng, xoá, gõ lại thân phận thật */
+      typeInto(nameInput, "kasuke", 120, function () {
+        setTimeout(function () {
+          if (finished) return;
+          nameInput.value = "";
+          typeInto(nameInput, "the one behind you", 110, null);
+        }, 900);
+      });
+      return;
+    }
     typeInto(msgInput, "help me", 95, function () {
       setTimeout(function () {
         if (finished) return;
@@ -772,22 +799,311 @@
     });
   }
 
-  /* ---------- Dòng chữ chết được gõ từng ký tự ở cú kết v2 ---------- */
-  function typeDeadText() {
-    if (!deadTextEl) return;
-    var msg = "thank you for visiting. i live here now.";
-    deadTextEl.textContent = "";
+  /* ---------- Dòng chữ chết được gõ từng ký tự ở cú kết (V3: thêm dòng hai gọi tên) ---------- */
+  var deadText2El = document.getElementById("deadText2");
+
+  function typeLine(el, text, done) {
+    if (!el) { if (done) done(); return; }
+    el.textContent = "";
     var i = 0;
     if (deadTypeTimer !== null) clearInterval(deadTypeTimer);
     deadTypeTimer = setInterval(function () {
-      if (i >= msg.length) {
+      if (i >= text.length) {
         clearInterval(deadTypeTimer);
         deadTypeTimer = null;
+        if (done) done();
         return;
       }
-      deadTextEl.textContent += msg.charAt(i);
+      el.textContent += text.charAt(i);
       i++;
     }, 45);
+  }
+
+  function typeDeadText() {
+    if (!deadTextEl) return;
+    typeLine(deadTextEl, "thank you for visiting. i live here now.", function () {
+      /* Nó còn biết cả tên người đang xem trang */
+      setTimeout(function () {
+        typeLine(deadText2El, "i know your name now, kasuke.", null);
+      }, 700);
+    });
+  }
+
+  /* ============================================================
+     V3 — NÓ BIẾT TÊN + TRÒ GIẢ + CHỮ CHỚP LOÉ + DẤU TAY + MẮT DÕI
+     Mọi "hộp thoại/tải file/lỗi" đều là phần tử trong trang,
+     không gọi bất kỳ API thật nào của trình duyệt.
+     ============================================================ */
+  var subliminalEl = document.getElementById("subliminalWord");
+  var fakeDownload = document.getElementById("fakeDownload");
+  var dlFill = fakeDownload ? fakeDownload.querySelector(".dl-fill") : null;
+  var dlPct = fakeDownload ? fakeDownload.querySelector(".dl-pct") : null;
+  var dlDone = fakeDownload ? fakeDownload.querySelector(".dl-done") : null;
+  var fakeLocate = document.getElementById("fakeLocate");
+  var locateNote = document.getElementById("locateNote");
+  var fakeError = document.getElementById("fakeError");
+  var errorNote = document.getElementById("errorNote");
+  var nameHeadingEl = document.querySelector("#works h2") || document.querySelector("#testimonials h2");
+  var pupils = figureInPage ? Array.prototype.slice.call(figureInPage.querySelectorAll(".pupil")) : [];
+
+  var titleTimer = null;         // luân phiên tiêu đề tab ở mức >= 4
+  var titleFlip = false;
+  var nameHeadingDone = false;   // trò gọi tên ở tiêu đề section chỉ chạy 1 lần
+  var nameHeadingTimer = null;
+  var subliminalTimer = null;
+  var downloadStarted = false;
+  var downloadRunning = false;
+  var downloadTimer = null;
+  var downloadInterval = null;
+  var locateStarted = false;
+  var locateTimer = null;
+  var errorStarted = false;
+  var errorTimer = null;
+  var errorHideTimer = null;
+  var lastFakeUiAt = 0;          // lần gần nhất một hộp giả xuất hiện (chống chồng nhau)
+  var handprints = [];
+
+  /* ---------- Tiêu đề tab luân phiên: "don't look back" <-> "kasuke. i see you" ---------- */
+  function startTitleHaunt() {
+    if (titleTimer !== null) return;
+    document.title = "don't look back";
+    titleTimer = setInterval(function () {
+      if (finished || corruption < 4) return;
+      titleFlip = !titleFlip;
+      document.title = titleFlip ? "kasuke. i see you" : "don't look back";
+    }, 4000);
+  }
+
+  function stopTitleHaunt() {
+    if (titleTimer !== null) {
+      clearInterval(titleTimer);
+      titleTimer = null;
+    }
+  }
+
+  /* ---------- Nó gọi tên ở một tiêu đề section (mức >= 4, một lần) ---------- */
+  function callNameHeading() {
+    if (nameHeadingDone || !nameHeadingEl) return;
+    nameHeadingDone = true;
+    nameHeadingTimer = setTimeout(function () {
+      nameHeadingTimer = null;
+      if (finished || corruption < 4) return;
+      flashText(nameHeadingEl, "Welcome back, kasuke", 5000);
+    }, 6000);
+  }
+
+  /* ---------- Tải file GIẢ: your_reflection.jpg, 0→100% trong ~6 giây ---------- */
+  function setDownloadPct(pct) {
+    if (dlFill) dlFill.style.width = pct + "%";
+    if (dlPct) dlPct.textContent = pct + "%";
+  }
+
+  function stopFakeDownload() {
+    if (downloadInterval !== null) {
+      clearInterval(downloadInterval);
+      downloadInterval = null;
+    }
+    if (fakeDownload) fakeDownload.hidden = true;
+    downloadRunning = false;
+  }
+
+  function scheduleFakeDownload() {
+    if (downloadStarted || !fakeDownload) return;
+    downloadStarted = true;
+    /* Vào mức 4 khoảng 10 giây thì thanh tải mới lẳng lặng xuất hiện */
+    downloadTimer = setTimeout(runFakeDownload, 10000);
+  }
+
+  function runFakeDownload() {
+    downloadTimer = null;
+    if (finished || corruption < 4) return;
+    if (tabHidden) {
+      downloadTimer = setTimeout(runFakeDownload, 5000);
+      return;
+    }
+    downloadRunning = true;
+    lastFakeUiAt = Date.now();
+    if (dlDone) dlDone.hidden = true;
+    setDownloadPct(0);
+    fakeDownload.hidden = false;
+    var pct = 0;
+    downloadInterval = setInterval(function () {
+      if (finished) { stopFakeDownload(); return; }
+      pct += 1 + Math.floor(Math.random() * 3);
+      if (pct >= 100) {
+        setDownloadPct(100);
+        clearInterval(downloadInterval);
+        downloadInterval = null;
+        if (dlDone) dlDone.hidden = false; // "saved to your nightmares"
+        setTimeout(function () {
+          if (fakeDownload) fakeDownload.hidden = true;
+          downloadRunning = false;
+          lastFakeUiAt = Date.now();
+        }, 2500);
+        return;
+      }
+      setDownloadPct(pct);
+    }, 60);
+  }
+
+  /* ---------- Xin vị trí GIẢ: bấm Block hay Allow thì nó cũng "đã biết rồi" ---------- */
+  function scheduleFakeLocate() {
+    if (locateStarted || !fakeLocate) return;
+    locateStarted = true;
+    locateTimer = setTimeout(showFakeLocate, 24000);
+  }
+
+  function showFakeLocate() {
+    locateTimer = null;
+    if (finished || corruption < 4) return;
+    /* Không chồng lên thanh tải file: hai hộp giả phải cách nhau ít nhất 8 giây */
+    if (downloadRunning || Date.now() - lastFakeUiAt < 8000) {
+      locateTimer = setTimeout(showFakeLocate, 8000);
+      return;
+    }
+    lastFakeUiAt = Date.now();
+    fakeLocate.hidden = false;
+  }
+
+  document.querySelectorAll(".locate-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      /* Bấm nút nào cũng vậy thôi — it already knows. */
+      if (fakeLocate) fakeLocate.hidden = true;
+      if (locateNote) locateNote.hidden = false;
+    });
+  });
+
+  /* ---------- Chữ chớp loé (subliminal): hiện 120ms ở vị trí ngẫu nhiên ---------- */
+  var SUBLIMINAL_WORDS = ["behind you", "turn around", "kasuke", "don't blink"];
+
+  function scheduleSubliminal() {
+    if (subliminalTimer !== null || reducedMotion || !subliminalEl) return;
+    subliminalTimer = setTimeout(function () {
+      subliminalTimer = null;
+      if (!tabHidden && !finished && corruption >= 3) flashSubliminal();
+      if (corruption >= 3 && !finished) scheduleSubliminal();
+    }, 12000 + Math.random() * 8000);
+  }
+
+  function flashSubliminal() {
+    subliminalEl.textContent = SUBLIMINAL_WORDS[Math.floor(Math.random() * SUBLIMINAL_WORDS.length)];
+    subliminalEl.style.left = (15 + Math.random() * 70).toFixed(1) + "vw";
+    subliminalEl.style.top = (15 + Math.random() * 65).toFixed(1) + "vh";
+    subliminalEl.classList.add("show");
+    setTimeout(function () { subliminalEl.classList.remove("show"); }, 120);
+  }
+
+  /* ---------- Dấu bàn tay để lại tại chỗ click (mức >= 4, xác suất 60%, tối đa 5) ---------- */
+  var HANDPRINT_SVG =
+    '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="rgba(5,5,5,0.9)">' +
+    '<ellipse cx="50" cy="63" rx="20" ry="24"/>' +
+    '<ellipse cx="21" cy="43" rx="6" ry="14" transform="rotate(-18 21 43)"/>' +
+    '<ellipse cx="37" cy="30" rx="6" ry="17" transform="rotate(-6 37 30)"/>' +
+    '<ellipse cx="54" cy="27" rx="6" ry="18"/>' +
+    '<ellipse cx="70" cy="33" rx="6" ry="15" transform="rotate(12 70 33)"/>' +
+    '<ellipse cx="83" cy="51" rx="6" ry="12" transform="rotate(28 83 51)"/>' +
+    "</g></svg>";
+
+  document.addEventListener("click", function (e) {
+    if (reducedMotion || tabHidden || finished || corruption < 4) return;
+    if (Math.random() > 0.6) return;
+    spawnHandprint(e.clientX, e.clientY);
+  });
+
+  function spawnHandprint(x, y) {
+    var el = document.createElement("div");
+    el.className = "handprint";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = HANDPRINT_SVG;
+    el.style.left = (x - 46) + "px";
+    el.style.top = (y - 46) + "px";
+    el.style.transform = "rotate(" + Math.round(Math.random() * 70 - 35) + "deg)";
+    document.body.appendChild(el);
+    handprints.push(el);
+    /* Tối đa 5 dấu cùng lúc — dấu cũ nhất bị xoá ngay */
+    if (handprints.length > 5) {
+      var old = handprints.shift();
+      old.remove();
+    }
+    /* Mỗi dấu tồn tại ~6 giây rồi tan dần */
+    setTimeout(function () {
+      el.classList.add("fade");
+      setTimeout(function () {
+        el.remove();
+        var i = handprints.indexOf(el);
+        if (i >= 0) handprints.splice(i, 1);
+      }, 1500);
+    }, 6000);
+  }
+
+  /* ---------- Mắt ma dõi theo con trỏ: con ngươi (.pupil) lệch tối đa 3px ---------- */
+  function trackPupils(e) {
+    if (!pupils.length || !figureInPage || !figureInPage.classList.contains("show")) return;
+    var r = figureInPage.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var cy = r.top + r.height * 0.115; // tầm chiều cao của đôi mắt trong hình
+    var dx = e.clientX - cx;
+    var dy = e.clientY - cy;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var mx = (dx / len * 3).toFixed(2);
+    var my = (dy / len * 3).toFixed(2);
+    pupils.forEach(function (p) {
+      p.style.transform = "translate(" + mx + "px, " + my + "px)";
+    });
+  }
+
+  /* ---------- Lỗi trình duyệt GIẢ ở mức 5, trước finale chính ---------- */
+  function scheduleFakeError() {
+    if (errorStarted || reducedMotion || !fakeError) return;
+    errorStarted = true;
+    errorTimer = setTimeout(function () {
+      errorTimer = null;
+      if (finished || tabHidden || corruption < 5) return;
+      fakeError.hidden = false;
+      errorHideTimer = setTimeout(hideFakeError, 1600);
+    }, 8000);
+  }
+
+  function hideFakeError() {
+    if (errorHideTimer !== null) {
+      clearTimeout(errorHideTimer);
+      errorHideTimer = null;
+    }
+    if (fakeError) fakeError.hidden = true;
+    /* Màn hình lỗi biến mất nhưng dòng chữ nhỏ ở footer thì ở lại */
+    if (errorNote) errorNote.hidden = false;
+  }
+
+  var fakeReloadBtn = document.getElementById("fakeReload");
+  if (fakeReloadBtn) fakeReloadBtn.addEventListener("click", hideFakeError);
+
+  /* Dọn toàn bộ trạng thái v3 — resetV2() gọi hàm này */
+  function resetV3() {
+    stopTitleHaunt();
+    if (nameHeadingTimer !== null) { clearTimeout(nameHeadingTimer); nameHeadingTimer = null; }
+    nameHeadingDone = false;
+    ghostTypeCount = 0;
+    if (subliminalTimer !== null) { clearTimeout(subliminalTimer); subliminalTimer = null; }
+    if (subliminalEl) subliminalEl.classList.remove("show");
+    if (downloadTimer !== null) { clearTimeout(downloadTimer); downloadTimer = null; }
+    stopFakeDownload();
+    downloadStarted = false;
+    setDownloadPct(0);
+    if (dlDone) dlDone.hidden = true;
+    if (locateTimer !== null) { clearTimeout(locateTimer); locateTimer = null; }
+    locateStarted = false;
+    if (fakeLocate) fakeLocate.hidden = true;
+    if (locateNote) locateNote.hidden = true;
+    if (errorTimer !== null) { clearTimeout(errorTimer); errorTimer = null; }
+    if (errorHideTimer !== null) { clearTimeout(errorHideTimer); errorHideTimer = null; }
+    errorStarted = false;
+    if (fakeError) fakeError.hidden = true;
+    if (errorNote) errorNote.hidden = true;
+    handprints.forEach(function (el) { el.remove(); });
+    handprints.length = 0;
+    pupils.forEach(function (p) { p.style.transform = ""; });
+    if (deadText2El) deadText2El.textContent = "";
+    lastFakeUiAt = 0;
   }
 
   /* ---------- ESC = lối thoát THẬT, ma không chặn được ---------- */
@@ -836,6 +1152,8 @@
     /* Trả dòng chữ chết về câu gốc v1 */
     if (deadTextEl) deadTextEl.textContent = "it's behind you now.";
     lastFigureSection = -1;
+    /* V3: dọn luôn trạng thái của các trò mới */
+    resetV3();
   }
 
   /* ============================================================
