@@ -1,0 +1,313 @@
+/* ============================================================
+   TRANG WEB BỊ MA ÁM — style chính
+   Trạng thái gốc: portfolio SÁNG, sạch, bình thường.
+   Các class body.haunted-1..5 (JS gán) làm trang hỏng dần.
+   ============================================================ */
+
+/* --- Font tự host (Fontshare, xem assets/fonts/SOURCE.md) --- */
+@font-face {
+  font-family: "Clash Display";
+  src: url("../../assets/fonts/clash-display-600.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Clash Display";
+  src: url("../../assets/fonts/clash-display-700.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-500.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-700.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
+/* --- Biến gốc: tông sáng ấm, chữ tối --- */
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --ink: #1d1a16;
+  --muted: #6d675e;
+  --line: #e3ded2;
+  --accent: #b4551f;
+  --font-head: "Clash Display", "Satoshi", sans-serif;
+  --font-body: "Satoshi", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.6;
+  /* Đổi tông nền mượt khi mức hỏng tăng */
+  transition: background-color 1.6s ease, color 1.6s ease;
+  overflow-x: hidden;
+}
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.12; margin: 0 0 14px; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); font-weight: 600; }
+
+section { padding: 72px 0; }
+.section-sub { color: var(--muted); max-width: 560px; }
+
+/* ============ THANH CẢNH BÁO ============ */
+#warnBar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: #17150f; color: #e9e2cf;
+  font-size: 0.85rem; padding: 8px 16px;
+}
+.warn-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #e0a100; flex: none;
+  animation: warnBlink 1.6s ease-in-out infinite;
+}
+@keyframes warnBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.warn-text { flex: 1 1 auto; }
+.warn-actions { display: flex; gap: 8px; }
+#warnBar button {
+  font-family: var(--font-body); font-size: 0.82rem; font-weight: 700;
+  background: transparent; color: #e9e2cf;
+  border: 1px solid #57503e; border-radius: 999px;
+  padding: 4px 14px; cursor: pointer;
+  transition: border-color .2s ease, color .2s ease;
+}
+#warnBar button:hover { border-color: #e0a100; color: #fff; }
+
+/* ============ HEADER ============ */
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 18px; padding-bottom: 18px;
+}
+.logo {
+  font-family: var(--font-head); font-weight: 700; font-size: 1.3rem;
+  color: var(--ink); text-decoration: none;
+}
+.main-nav { display: flex; gap: 26px; }
+.main-nav a {
+  color: var(--muted); text-decoration: none; font-weight: 500;
+  transition: color .2s ease;
+}
+.main-nav a:hover { color: var(--ink); }
+
+/* ============ HERO ============ */
+#hero { position: relative; padding: 96px 0 84px; overflow: hidden; }
+.hero-kicker {
+  text-transform: uppercase; letter-spacing: .14em;
+  font-size: .8rem; font-weight: 700; color: var(--accent); margin: 0 0 16px;
+}
+#hero h1 { font-size: clamp(2.6rem, 6vw, 4.3rem); font-weight: 700; max-width: 640px; }
+.hero-sub { font-size: 1.15rem; color: var(--muted); max-width: 560px; }
+.hero-cta { display: flex; gap: 14px; margin-top: 30px; flex-wrap: wrap; }
+.btn {
+  display: inline-block; font-weight: 700; text-decoration: none;
+  padding: 12px 26px; border-radius: 999px; border: 1px solid var(--ink);
+  transition: transform .2s ease, background-color .2s ease, color .2s ease;
+}
+.btn-dark { background: var(--ink); color: var(--bg); }
+.btn-dark:hover { transform: translateY(-2px); }
+.btn-ghost { color: var(--ink); background: transparent; }
+.btn-ghost:hover { transform: translateY(-2px); }
+/* Vệt tối mờ trên hero — chỉ hiện sau lần tắt phụt đầu tiên */
+.hero-smudge {
+  position: absolute; right: -60px; top: 10%;
+  width: 340px; height: 340px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(10, 8, 6, .5) 0%, rgba(10, 8, 6, 0) 65%);
+  opacity: 0; transition: opacity 2.5s ease; pointer-events: none;
+}
+.hero-smudge.on { opacity: 1; }
+
+/* ============ ABOUT ============ */
+#about { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: background-color 1.6s ease; }
+.about-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 48px; align-items: start; }
+.about-grid p { color: var(--muted); }
+.skill-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+.skill-list li {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 16px; font-weight: 500; transition: background-color 1.6s ease;
+}
+
+/* ============ WORKS ============ */
+.works-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px; margin-top: 36px; }
+.work-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 18px; transition: transform .25s ease, background-color 1.6s ease, border-color .25s ease;
+}
+.work-card:hover { transform: translateY(-4px); }
+.work-card h3 { font-size: 1.25rem; margin: 16px 0 6px; }
+.work-card p { color: var(--muted); margin: 0; }
+.work-thumb {
+  height: 170px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  transition: filter .8s ease, transform .8s ease;
+}
+.thumb-1 { background: linear-gradient(135deg, #7fb0a5, #2e5e52); }
+.thumb-2 { background: linear-gradient(135deg, #7d9cc4, #2c4a73); }
+.thumb-3 { background: linear-gradient(135deg, #d3a86a, #8a5a1e); }
+.thumb-4 { background: linear-gradient(135deg, #c48aa0, #6e3350); }
+
+/* ============ TESTIMONIALS ============ */
+#testimonials { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); transition: background-color 1.6s ease; }
+.testi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 32px; }
+.testi-grid blockquote {
+  margin: 0; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 16px; padding: 24px; transition: background-color 1.6s ease;
+}
+.testi-grid blockquote p { margin: 0 0 12px; font-size: 1.05rem; }
+.testi-grid cite { color: var(--muted); font-style: normal; font-weight: 500; }
+
+/* ============ CONTACT + FOOTER ============ */
+.contact-form { display: grid; gap: 16px; max-width: 520px; margin-top: 28px; }
+.contact-form label { display: grid; gap: 6px; font-weight: 500; }
+.contact-form input, .contact-form textarea {
+  font-family: var(--font-body); font-size: 1rem; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 11px 14px; transition: background-color 1.6s ease, border-color .2s ease;
+}
+.contact-form input:focus, .contact-form textarea:focus { outline: none; border-color: var(--accent); }
+.contact-form .btn { justify-self: start; cursor: pointer; font-family: var(--font-body); font-size: 1rem; }
+.site-footer { border-top: 1px solid var(--line); padding: 26px 0; }
+.footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: .92rem; }
+
+/* ============================================================
+   MỨC HỎNG — body.haunted-N đổi tông + làm lệch ảnh/dáng trang
+   ============================================================ */
+body.haunted-1 { --bg: #f2efe7; }
+body.haunted-2 { --bg: #eae6da; --surface: #f4f1e8; }
+body.haunted-2 .work-card:nth-child(odd) { transform: rotate(-.4deg); }
+body.haunted-2 .work-thumb { filter: hue-rotate(14deg) contrast(1.05); }
+body.haunted-3 { --bg: #dbd6c8; --surface: #e6e1d3; --muted: #57534a; }
+body.haunted-3 .work-thumb { filter: hue-rotate(30deg) contrast(1.12) saturate(.85); }
+body.haunted-4 { --bg: #a8a294; --surface: #bcb6a6; --ink: #12100d; --muted: #3d3a33; --line: #8d8776; }
+body.haunted-4 .work-thumb { filter: hue-rotate(55deg) contrast(1.2) saturate(.6); }
+body.haunted-4 .work-card:nth-child(even) { transform: rotate(.5deg); }
+body.haunted-5 { --bg: #55524b; --surface: #67645c; --ink: #0b0a09; --muted: #26241f; --line: #403d36; }
+body.haunted-5 .work-thumb { filter: hue-rotate(90deg) contrast(1.3) saturate(.35); }
+
+/* Nhấp nháy sáng rất nhẹ từ mức 1 (tắt khi reduced-motion) */
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: .86; }
+  94% { opacity: 1; }
+  96% { opacity: .93; }
+  97% { opacity: 1; }
+}
+body.haunted-1 #normalWorld,
+body.haunted-2 #normalWorld { animation: flicker 6s linear infinite; }
+body.haunted-3 #normalWorld,
+body.haunted-4 #normalWorld,
+body.haunted-5 #normalWorld { animation: flicker 3.4s linear infinite; }
+
+/* Rung trang — JS thêm class .shake trong chốc lát */
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-7px, 3px) rotate(-.3deg); }
+  40% { transform: translate(6px, -4px) rotate(.3deg); }
+  60% { transform: translate(-5px, -3px); }
+  80% { transform: translate(5px, 4px); }
+}
+body.shake #normalWorld { animation: shake .6s linear; }
+@keyframes tremble {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(1px, 0); }
+}
+body.haunted-4 #normalWorld { animation: flicker 3.4s linear infinite, tremble .5s linear infinite; }
+
+/* ============================================================
+   LỚP PHỦ — khói, tắt phụt, bóng ma, mặt ma, màn hình chết
+   ============================================================ */
+#smokeCanvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 60;
+}
+
+#blackout {
+  position: fixed; inset: 0; z-index: 90;
+  background: #000;
+  opacity: 0; pointer-events: none;
+  transition: opacity .07s linear;
+}
+#blackout.on { opacity: 1; }
+
+/* Bóng người SVG: ẩn mặc định, hiện trong lúc tắt phụt, to/gần dần theo stage */
+#figure {
+  position: absolute; bottom: 0; left: 6%;
+  width: 92px; opacity: 0;
+  transition: opacity .1s linear;
+}
+#figure svg { display: block; width: 100%; height: auto; fill: #000; filter: drop-shadow(0 0 16px rgba(140, 145, 165, .4)); }
+#figure .fig-eye { fill: #d6d9e2; opacity: .55; }
+#figure.show { opacity: 1; }
+#figure.stage-1 { width: 92px; left: 6%; }
+#figure.stage-2 { width: 158px; left: 24%; }
+#figure.stage-3 { width: 238px; left: 50%; transform: translateX(-50%); }
+
+/* Mặt ma: căn giữa màn hình, chỉ chớp hiện ở cú tắt phụt cuối */
+#scareFace {
+  position: absolute; left: 50%; top: 50%;
+  width: min(62vmin, 470px);
+  transform: translate(-50%, -50%) scale(.92);
+  opacity: 0; pointer-events: none;
+}
+#scareFace svg { display: block; width: 100%; height: auto; }
+#scareFace .face-skin { fill: #d9d9d0; }
+#scareFace .face-crack { stroke: #8f8f86; stroke-width: 2; }
+#scareFace.show { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+
+/* Màn hình kết */
+#deadScreen {
+  position: fixed; inset: 0; z-index: 100;
+  background: #000; color: #e8e6df;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 30px; text-align: center; padding: 24px;
+}
+#deadScreen[hidden] { display: none; }
+.dead-line {
+  font-family: var(--font-head); font-weight: 600;
+  font-size: clamp(1.6rem, 5vw, 2.8rem); margin: 0;
+  color: #cfccc2; letter-spacing: .02em;
+}
+#btnRestart {
+  font-family: var(--font-body); font-weight: 700; font-size: 1rem;
+  background: transparent; color: #e8e6df;
+  border: 1px solid #4a4a44; border-radius: 999px;
+  padding: 12px 30px; cursor: pointer;
+  transition: border-color .2s ease, color .2s ease;
+}
+#btnRestart:hover { border-color: #e8e6df; color: #fff; }
+
+/* ============================================================
+   GIẢM CHUYỂN ĐỘNG — không nhấp nháy, không rung, không chớp gắt
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  body.haunted-1 #normalWorld,
+  body.haunted-2 #normalWorld,
+  body.haunted-3 #normalWorld,
+  body.haunted-4 #normalWorld,
+  body.haunted-5 #normalWorld { animation: none; }
+  body.shake #normalWorld { animation: none; }
+}
