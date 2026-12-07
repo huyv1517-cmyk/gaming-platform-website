@@ -307,11 +307,10 @@ const PLATES = {
 };
 const PLATE_W = 1920, PLATE_H = 1280;
 const plateImgs = {};
-for (const plateName of Object.keys(PLATES)) {
-  const img = new Image();
-  img.src = PLATES[plateName];
-  plateImgs[plateName] = img;
-}
+/* Nạp theo yêu cầu (v9 — tối ưu tốc độ tải): KHÔNG nạp eager cả
+   4 plate lúc khởi động nữa; chỉ nạp pha hiện tại, 3 pha còn lại
+   nạp nền sau khi cảnh đã hiện — xem loadPhaseAssets /
+   loadRemainingPhases ngay dưới khối TREES. */
 function plateReady(name) {
   const img = plateImgs[name];
   return !!(img && img.complete && img.naturalWidth > 0);
@@ -328,14 +327,41 @@ const TREES = {
   night:  "assets/plates/tree-night.webp"
 };
 const treeImgs = {};
-for (const treeName of Object.keys(TREES)) {
-  const tImg = new Image();
-  tImg.src = TREES[treeName];
-  treeImgs[treeName] = tImg;
-}
+/* Lớp cây cũng nạp theo yêu cầu cùng pha với plate (v9). */
 function treeReady(name) {
   const img = treeImgs[name];
   return !!(img && img.complete && img.naturalWidth > 0);
+}
+/* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
+   an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
+function loadPhaseAssets(name) {
+  if (PLATES[name] && !plateImgs[name]) {
+    const img = new Image();
+    img.src = PLATES[name];
+    plateImgs[name] = img;
+  }
+  if (TREES[name] && !treeImgs[name]) {
+    const tImg = new Image();
+    tImg.src = TREES[name];
+    treeImgs[name] = tImg;
+  }
+}
+/* Nạp nền các pha còn lại (đi qua loadPhaseAssets nên pha hiện
+   tại đã nạp sẽ tự bỏ qua) — để khi đổi pha về sau vẫn mượt. */
+function loadRemainingPhases() {
+  for (const name of Object.keys(PLATES)) loadPhaseAssets(name);
+}
+/* Khởi động: chỉ nạp pha hiện tại để cảnh đầu hiện nhanh nhất
+   có thể; 3 pha còn lại hoãn tới lúc trình duyệt rảnh (timeout
+   dự phòng 2500ms), trình duyệt không có requestIdleCallback
+   thì dùng setTimeout 1800ms. Trong lúc chờ, pha chưa nạp vẫn
+   có fallback gradient + crossfade lo (drawPlate/drawTreeLayer
+   đã kiểm tra plateReady/treeReady). */
+loadPhaseAssets(currentPhaseName());
+if (typeof requestIdleCallback === "function") {
+  requestIdleCallback(loadRemainingPhases, { timeout: 2500 });
+} else {
+  setTimeout(loadRemainingPhases, 1800);
 }
 /* Neo dọc cover-fit: PLATE_ANCHOR_Y = phần thừa dọc bị cắt ở
    PHÍA TRÊN. Plate tỉ lệ 3:2 đưa lên khung 16:9 bị cắt tổng
@@ -952,6 +978,8 @@ function update(dt, t) {
      lập cho các lớp hiệu ứng + grade */
   const pn = currentPhaseName();
   if (pn !== platePhase) {
+    /* Pha đích chưa nạp thì ưu tiên nạp ngay lúc đổi pha (v9) */
+    loadPhaseAssets(pn);
     platePrev = platePhase;
     platePhase = pn;
     plateFade = 0;
