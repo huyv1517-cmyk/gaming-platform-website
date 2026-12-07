@@ -316,6 +316,27 @@ function plateReady(name) {
   const img = plateImgs[name];
   return !!(img && img.complete && img.naturalWidth > 0);
 }
+/* Lớp CÂY RIÊNG (v8, Cách B — PO chốt 2026-12-07): ảnh RGBA tách
+   từ chính plate tương ứng (tree-<pha>.webp, cùng thư mục plate,
+   cùng kích thước 1920x1280, ngoài hình bóng cây là trong suốt).
+   Nạp song song với PLATES để vẽ ĐÈ LÊN các hiệu ứng: sao, hoa,
+   gợn, mưa... ở phía sau cây bị cây che đúng như thật. */
+const TREES = {
+  dawn:   "assets/plates/tree-dawn.webp",
+  day:    "assets/plates/tree-day.webp",
+  sunset: "assets/plates/tree-sunset.webp",
+  night:  "assets/plates/tree-night.webp"
+};
+const treeImgs = {};
+for (const treeName of Object.keys(TREES)) {
+  const tImg = new Image();
+  tImg.src = TREES[treeName];
+  treeImgs[treeName] = tImg;
+}
+function treeReady(name) {
+  const img = treeImgs[name];
+  return !!(img && img.complete && img.naturalWidth > 0);
+}
 /* Neo dọc cover-fit: PLATE_ANCHOR_Y = phần thừa dọc bị cắt ở
    PHÍA TRÊN. Plate tỉ lệ 3:2 đưa lên khung 16:9 bị cắt tổng
    ~15.6% chiều cao: chọn 0.35 → cắt ~5.5% ở đỉnh (chỉ chạm nhẹ
@@ -377,6 +398,32 @@ function drawPlate(t) {
     ctx.restore();
   } else {
     drawPlateCover(plateImgs[platePhase]);
+  }
+}
+/* Vẽ LỚP CÂY đè lên các hiệu ứng (v8): cùng phép cover-fit như
+   drawPlateCover nên khớp từng pixel với cây đã vẽ trong plate.
+   Khi đang chuyển pha, cây pha trước vẽ với alpha (1-e) và cây
+   pha hiện tại với alpha e — dùng ĐÚNG e smoothstep của
+   drawPlate (plateFade nội suy) để cây và nền chuyển pha khớp
+   nhau tuyệt đối. Ảnh cây của pha nào chưa nạp xong/thiếu thì
+   bỏ qua pha đó, không lỗi, không vỡ cảnh. */
+function drawTreeLayer() {
+  if (plateFade < 1 && platePrev) {
+    const e = plateFade * plateFade * (3 - 2 * plateFade); /* smoothstep — giống drawPlate */
+    if (treeReady(platePrev)) {
+      ctx.save();
+      ctx.globalAlpha = 1 - e;
+      drawPlateCover(treeImgs[platePrev]);
+      ctx.restore();
+    }
+    if (treeReady(platePhase)) {
+      ctx.save();
+      ctx.globalAlpha = e;
+      drawPlateCover(treeImgs[platePhase]);
+      ctx.restore();
+    }
+  } else if (treeReady(platePhase)) {
+    drawPlateCover(treeImgs[platePhase]);
   }
 }
 
@@ -948,8 +995,10 @@ function update(dt, t) {
 }
 
 /* ---------- Vẽ toàn cảnh theo thứ tự lớp ----------
-   Nền = plate (tranh); mọi lớp sau là hiệu ứng code chồng lên
-   theo đúng toạ độ tranh. */
+   Nền = plate (tranh) → toàn bộ hiệu ứng code (sao, sao băng,
+   chim, sương, vệt hồ/gợn, hoa, đom đóm, mưa) → LỚP CÂY đè lên
+   (v8: hiệu ứng phía sau cây bị cây che) → nhân vật → các lớp
+   phủ cuối (bloom, grade). Mọi lớp đều neo theo toạ độ tranh. */
 function draw(t) {
   if (bloomThisFrame) {
     bloomCtx.clearRect(0, 0, bloomCanvas.width, bloomCanvas.height);
@@ -961,10 +1010,11 @@ function draw(t) {
   drawBirds(lastDt, t);
   drawFog(t, lastDt);
   drawLakeReflect(t);
-  drawGirlAndCat(t);
   drawPetals(lastDt, t);
   drawFireflies(t);
   if (rainOn) drawRain(lastDt);
+  drawTreeLayer();
+  drawGirlAndCat(t);
   if (bloomThisFrame) compositeBloom();
   /* Grade màu toàn cảnh theo thời khắc — nước phim riêng từng buổi */
   ctx.fillStyle = css(cur.grade, cur.gradeA);
