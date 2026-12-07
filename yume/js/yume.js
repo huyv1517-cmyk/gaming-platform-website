@@ -26,6 +26,10 @@ function resize() {
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   sizeBloom();
+  /* Canvas phản chiếu mặt hồ (v13) bám đúng kích thước + DPR của canvas chính */
+  reflectCanvas.width = canvas.width;
+  reflectCanvas.height = canvas.height;
+  rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   plateLayout();
 }
 window.addEventListener("resize", resize);
@@ -266,6 +270,11 @@ function sizeBloom() {
   bloomSmall.width = Math.max(2, Math.round(W / (bloomDiv * 4)));
   bloomSmall.height = Math.max(2, Math.round(H / (bloomDiv * 4)));
 }
+/* Canvas riêng cho lớp phản chiếu mặt hồ (v13): vệt loang + gợn
+   vẽ vào đây trước, bị cắt bằng alpha vùng Hồ rồi mới đưa lên
+   canvas chính — kích thước/DPR đồng bộ trong resize() */
+const reflectCanvas = document.createElement("canvas");
+const rctx = reflectCanvas.getContext("2d");
 function bloomDot(x, y, size, warm) {
   if (!bloomThisFrame) return; /* bậc thấp: bloom chỉ vẽ cách frame */
   const spr = warm ? spriteGlowWarm : spriteGlow;
@@ -373,11 +382,36 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 12;
+const ASSET_V = 13;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
 const flowerPts = [];
+/* v13: canvas alpha của riêng vùng Hồ, dựng từ mảng nhãn mặt nạ.
+   Lớp phản chiếu (vệt loang + gợn) bị cắt bằng alpha này ở mức
+   điểm ảnh (destination-in) — như lớp cây che hiệu ứng, nên nét
+   vệt dày/quầng sáng không còn đường nào lem qua bờ cong như khi
+   chỉ lấy mẫu điểm. Mép blur 2px: cắt êm + hơi thu vào trong
+   mặt nước, vệt không bao giờ chạm bờ/cỏ. */
+let lakeClipCanvas = null;
+function buildLakeClip() {
+  if (!maskLabels) { lakeClipCanvas = null; return; }
+  const raw = document.createElement("canvas");
+  raw.width = MASK_W; raw.height = MASK_H;
+  const rawCtx = raw.getContext("2d");
+  const img = rawCtx.createImageData(MASK_W, MASK_H);
+  for (let i = 0; i < maskLabels.length; i++) {
+    if (maskLabels[i] === RG_LAKE) img.data[i * 4 + 3] = 255;
+  }
+  rawCtx.putImageData(img, 0, 0);
+  const soft = document.createElement("canvas");
+  soft.width = MASK_W; soft.height = MASK_H;
+  const softCtx = soft.getContext("2d");
+  softCtx.filter = "blur(2px)";
+  softCtx.drawImage(raw, 0, 0);
+  softCtx.filter = "none";
+  lakeClipCanvas = soft;
+}
 const maskImg = new Image();
 maskImg.onload = function () {
   const mc = document.createElement("canvas");
@@ -388,6 +422,7 @@ maskImg.onload = function () {
   maskLabels = new Uint8Array(MASK_W * MASK_H);
   for (let i = 0; i < maskLabels.length; i++) maskLabels[i] = data[i * 4];
   buildFlowerPts();
+  buildLakeClip();
   initStars();
 };
 maskImg.src = "assets/plates/mask-dawn.png?v=" + ASSET_V;
@@ -782,6 +817,12 @@ function drawFog(t, dt) {
      (regionAt = -1) thì không vẽ vệt nào.
    - Ripples: gợn elip của click hồ / hoa đáp nước / mưa rơi
      (trạng thái cập nhật ở update()).
+   - CHE ĐIỂM ẢNH (v13): cổng lấy mẫu điểm vẫn lọt khe — nét vệt
+     dày + quầng sáng tràn qua bờ cong giữa các điểm mẫu. Nay cả
+     lớp (vệt + gợn) vẽ lên reflectCanvas riêng rồi bị cắt bằng
+     alpha vùng Hồ (destination-in, cùng phép cover-fit với plate
+     nên khớp từng pixel) trước khi đưa lên canvas chính — cơ chế
+     che như lớp cây che hiệu ứng. Mặt nạ chưa nạp → bỏ qua cả lớp.
    ============================================================ */
 const lakeGlints = [];
 for (let i = 0; i < 30; i++) {
@@ -791,10 +832,16 @@ for (let i = 0; i < 30; i++) {
   });
 }
 function drawLakeReflect(t) {
+  /* v13: mặt nạ chưa nạp (chưa có alpha vùng Hồ để cắt) → bỏ qua
+     cả lớp phản chiếu ở frame này, an toàn như v11/v12 */
+  if (!lakeClipCanvas) return;
   const sp = sunPos();
   const glintBase = 0.08 + cur.sunsetF * 0.08 + cur.moonF * 0.05;
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
+  /* Từ đây vẽ lên reflectCanvas (rctx) — cùng hệ toạ độ + DPR với
+     canvas chính nên mọi thông số vẽ giữ nguyên như cũ */
+  rctx.clearRect(0, 0, W, H);
+  rctx.save();
+  rctx.globalCompositeOperation = "lighter";
   for (const g of lakeGlints) {
     const tw = 0.5 + 0.5 * Math.sin(t * g.sp + g.p);
     if (tw < 0.35) continue;
@@ -815,34 +862,46 @@ function drawLakeReflect(t) {
     /* Vệt xa mờ hơn một chút theo persp */
     const a = glintBase * (tw - 0.35) / 0.65 * (0.55 + 0.45 * persp);
     /* Gradient phai 2 đầu: trong suốt → màu nắng ở giữa → trong suốt */
-    const grad = ctx.createLinearGradient(x - wPx / 2, y, x + wPx / 2, y);
+    const grad = rctx.createLinearGradient(x - wPx / 2, y, x + wPx / 2, y);
     grad.addColorStop(0, css(cur.sun, 0));
     grad.addColorStop(0.5, css(cur.sun, 1));
     grad.addColorStop(1, css(cur.sun, 0));
-    ctx.strokeStyle = grad;
+    rctx.strokeStyle = grad;
     /* Lớp dưới: quầng mềm, alpha thấp */
-    ctx.globalAlpha = a * 0.30;
-    ctx.lineWidth = 5 * persp;
-    ctx.beginPath();
-    ctx.moveTo(x - wPx / 2, y);
-    ctx.lineTo(x + wPx / 2, y);
-    ctx.stroke();
+    rctx.globalAlpha = a * 0.30;
+    rctx.lineWidth = 5 * persp;
+    rctx.beginPath();
+    rctx.moveTo(x - wPx / 2, y);
+    rctx.lineTo(x + wPx / 2, y);
+    rctx.stroke();
     /* Lớp trên: lõi sáng hơn, vẫn êm */
-    ctx.globalAlpha = a * 0.85;
-    ctx.lineWidth = 2 * persp;
-    ctx.beginPath();
-    ctx.moveTo(x - wPx / 2, y);
-    ctx.lineTo(x + wPx / 2, y);
-    ctx.stroke();
+    rctx.globalAlpha = a * 0.85;
+    rctx.lineWidth = 2 * persp;
+    rctx.beginPath();
+    rctx.moveTo(x - wPx / 2, y);
+    rctx.lineTo(x + wPx / 2, y);
+    rctx.stroke();
   }
-  ctx.restore();
+  rctx.restore();
   for (const r of ripples) {
-    ctx.beginPath();
-    ctx.ellipse(r.x, r.y, r.r, r.r * 0.32, 0, 0, 6.29);
-    ctx.strokeStyle = `rgba(255,255,255,${r.a})`;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
+    rctx.beginPath();
+    rctx.ellipse(r.x, r.y, r.r, r.r * 0.32, 0, 0, 6.29);
+    rctx.strokeStyle = `rgba(255,255,255,${r.a})`;
+    rctx.lineWidth = 1.6;
+    rctx.stroke();
   }
+  /* Cắt điểm ảnh: chỉ giữ phần nằm trong vùng Hồ của mặt nạ.
+     Hình cắt đặt theo ĐÚNG phép cover-fit của plate (plateDX/
+     plateDY/scale như drawPlateCover) nên khớp từng pixel với
+     mặt nước trong tranh — không dùng khung (0,0,W,H) vì plate
+     bị cắt cúp theo anchor, kéo giãn mặt nạ sẽ lệch vùng Hồ. */
+  rctx.save();
+  rctx.globalCompositeOperation = "destination-in";
+  rctx.drawImage(lakeClipCanvas, plateDX, plateDY, PLATE_W * plateScale, PLATE_H * plateScale);
+  rctx.restore();
+  /* Đưa lớp đã cắt lên canvas chính (reflectCanvas mang độ phân
+     giải thiết bị, đích W×H theo hệ toạ độ CSS của ctx) */
+  ctx.drawImage(reflectCanvas, 0, 0, W, H);
 }
 
 /* Điểm neo nhân vật (v10): mảng CAM PO vẽ tay trên mặt nạ —
