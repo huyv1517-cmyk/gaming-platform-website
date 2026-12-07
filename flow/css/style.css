@@ -1,0 +1,262 @@
+/* ============================================================
+   FLOW — Generative Art Studio
+   Giao diện tối giản kiểu gallery: nền than, chữ sáng,
+   điểm nhấn lấy từ chính bảng màu đang chọn.
+   ============================================================ */
+
+/* --- Font tự host (Fontshare) --- */
+@font-face {
+  font-family: "Clash Display";
+  src: url("../../assets/fonts/clash-display-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Clash Display";
+  src: url("../../assets/fonts/clash-display-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("../../assets/fonts/satoshi-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --bg: #0b0b0e;
+  --panel: #141419;
+  --panel-2: #1c1c24;
+  --line: #2a2a35;
+  --text: #f2f0eb;
+  --muted: #9a97a3;
+  --accent: #ff8c42;
+  --radius: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: "Satoshi", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+button { font-family: inherit; cursor: pointer; }
+
+/* ---------- Thanh công cụ ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  z-index: 5;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark { font-size: 26px; color: var(--accent); line-height: 1; }
+.brand-text h1 {
+  font-family: "Clash Display", sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.22em;
+  line-height: 1;
+}
+.brand-text p { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Tab chuyển chế độ */
+.mode-tabs { display: flex; gap: 4px; background: var(--panel-2); padding: 4px; border-radius: 999px; }
+.mode-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 13.5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  transition: background 0.2s, color 0.2s;
+}
+.mode-tab:hover { color: var(--text); }
+.mode-tab.active { background: var(--accent); color: #16100a; }
+
+/* Nút bảng màu kèm ô màu xem trước */
+.palette-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.palette-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  transition: border-color 0.2s, color 0.2s;
+}
+.palette-btn:hover { color: var(--text); }
+.palette-btn.active { border-color: var(--accent); color: var(--text); }
+.swatches { display: inline-flex; }
+.swatches i {
+  width: 11px; height: 11px; border-radius: 50%;
+  background: var(--c);
+  border: 1.5px solid var(--panel);
+  margin-left: -4px;
+}
+.swatches i:first-child { margin-left: 0; }
+
+/* Nhóm công cụ + nút bấm chung */
+.tool-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tool-group.hidden { display: none; }
+.tool-hint { font-size: 12.5px; color: var(--muted); font-style: italic; }
+
+.tool-btn {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 13px;
+  border-radius: 999px;
+  transition: border-color 0.2s, background 0.2s, transform 0.1s;
+}
+.tool-btn:hover { border-color: var(--accent); }
+.tool-btn:active { transform: scale(0.96); }
+.tool-btn.accent { background: var(--accent); border-color: var(--accent); color: #16100a; }
+.tool-btn.on { background: var(--text); color: #111; border-color: var(--text); }
+.tool-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.action-group { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+
+/* Thanh trượt + checkbox */
+.slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.slider-label span { color: var(--text); min-width: 18px; text-align: center; }
+.slider-label input[type="range"] { width: 96px; accent-color: var(--accent); }
+.check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.check-label input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+/* ---------- Sân khấu canvas ---------- */
+.stage { position: relative; flex: 1; min-height: 0; }
+#artCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none; /* để vẽ cảm ứng không bị cuộn trang */
+  cursor: crosshair;
+}
+.stage-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  font-size: 12.5px;
+  color: var(--muted);
+  background: rgba(11, 11, 14, 0.66);
+  padding: 5px 14px;
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 0.6s;
+}
+.stage-hint.faded { opacity: 0; }
+
+/* ---------- Dải tác phẩm ---------- */
+.gallery {
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  padding: 8px 16px 12px;
+}
+.gallery h2 {
+  font-family: "Clash Display", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.gallery-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  min-height: 64px;
+  align-items: center;
+}
+.gallery-empty { font-size: 13px; color: var(--muted); font-style: italic; }
+.gallery-strip img {
+  height: 64px;
+  width: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  cursor: zoom-in;
+  flex: 0 0 auto;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.gallery-strip img:hover { transform: translateY(-2px); border-color: var(--accent); }
+
+/* ---------- Lớp phủ xem lớn ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 5, 8, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 24px;
+}
+.overlay[hidden] { display: none; }
+.overlay img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+}
+.overlay-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 16px;
+}
+.overlay-close:hover { border-color: var(--accent); }

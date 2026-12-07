@@ -1,0 +1,42 @@
+/* ============================================================
+   RESPONSIVE — Trang Web Bị Ma Ám
+   Nạp SAU style.css để các mốc nhỏ thắng khi cùng độ ưu tiên.
+   ============================================================ */
+
+/* --- Tablet & mobile: tối đa 768px --- */
+@media (max-width: 768px) {
+  section { padding: 52px 0; }
+  #hero { padding: 64px 0 56px; }
+  #hero h1 { font-size: clamp(2.1rem, 9vw, 2.8rem); }
+  /* Thanh cảnh báo quấn dòng, nút nằm dưới dòng chữ */
+  #warnBar { gap: 8px; }
+  .warn-actions { margin-left: auto; }
+  /* Lưới works và testimonials về 1 cột */
+  .works-grid { grid-template-columns: 1fr; }
+  .testi-grid { grid-template-columns: 1fr; }
+  .about-grid { grid-template-columns: 1fr; gap: 28px; }
+  .main-nav { gap: 16px; }
+  .work-thumb { height: 150px; }
+  /* Bóng ma ở stage cao nhất không vượt quá bề ngang màn hình nhỏ */
+  #figure.stage-3 { width: 190px; }
+  /* V2: vết nứt và bóng ma trong trang thu nhỏ theo màn hình */
+  #cracks { width: 240px; }
+  #figureInPage { width: 84px; }
+  #phantomCursor { width: 22px; height: 26px; }
+}
+
+/* --- Mobile nhỏ: tối đa 480px --- */
+@media (max-width: 480px) {
+  .wrap { padding: 0 16px; }
+  section { padding: 44px 0; }
+  .main-nav { display: none; }
+  .hero-cta .btn { flex: 1 1 100%; text-align: center; }
+  .work-thumb { height: 132px; }
+  .footer-inner { flex-direction: column; gap: 6px; }
+  #figure.stage-2 { width: 128px; }
+  #figure.stage-3 { width: 158px; }
+  #scareFace { width: 78vmin; }
+  /* V2: bản đồ vết nứt nhỏ lại, bóng ma trong trang gọn hơn */
+  #cracks { width: 180px; }
+  #figureInPage { width: 68px; }
+}

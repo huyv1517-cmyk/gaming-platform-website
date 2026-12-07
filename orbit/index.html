@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORBIT — Explore the Solar System</title>
+<meta name="description" content="An interactive solar system explorer: watch the planets orbit, follow them with the camera and read real facts about each world.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<!-- Canvas mô phỏng toàn màn hình -->
+<canvas id="orbitCanvas"></canvas>
+
+<!-- Tiêu đề -->
+<header class="hud hud-title">
+  <h1>ORBIT</h1>
+  <p>Explore the Solar System &mdash; click any planet to follow it.</p>
+</header>
+
+<!-- Bảng điều khiển -->
+<div class="hud hud-controls">
+  <label class="ctl ctl-speed">
+    <span>Speed <strong id="speedVal">1.0&times;</strong></span>
+    <input type="range" id="speedRange" min="0.1" max="10" step="0.1" value="1">
+  </label>
+  <button class="ctl btn" id="btnPause" type="button">Pause</button>
+  <label class="ctl chk"><input type="checkbox" id="tglLabels" checked> Labels</label>
+  <label class="ctl chk"><input type="checkbox" id="tglOrbits" checked> Orbits</label>
+  <button class="ctl btn" id="btnScale" type="button">Real scale: Off</button>
+</div>
+
+<!-- Thẻ thông tin hành tinh -->
+<aside id="planetCard" aria-hidden="true">
+  <button class="card-close" id="btnCloseCard" type="button" aria-label="Close">&times;</button>
+  <p class="card-kicker">Now following</p>
+  <h2 id="cardName">Earth</h2>
+  <p class="card-desc" id="cardDesc"></p>
+  <dl class="card-stats" id="cardStats"></dl>
+  <button class="btn btn-free" id="btnFreeView" type="button">Free view</button>
+</aside>
+
+<!-- Thanh chọn nhanh hành tinh -->
+<nav class="hud hud-pills" aria-label="Choose a planet">
+  <button type="button" class="pill" data-planet="Mercury">Mercury</button>
+  <button type="button" class="pill" data-planet="Venus">Venus</button>
+  <button type="button" class="pill" data-planet="Earth">Earth</button>
+  <button type="button" class="pill" data-planet="Mars">Mars</button>
+  <button type="button" class="pill" data-planet="Jupiter">Jupiter</button>
+  <button type="button" class="pill" data-planet="Saturn">Saturn</button>
+  <button type="button" class="pill" data-planet="Uranus">Uranus</button>
+  <button type="button" class="pill" data-planet="Neptune">Neptune</button>
+</nav>
+
+<script src="js/orbit.js"></script>
+</body>
+</html>

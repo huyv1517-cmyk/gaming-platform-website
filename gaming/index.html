@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gamecamo{} — Gaming Platform</title>
+<meta name="description" content="Gaming platform website rebuilt from the Figma sample design.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<!-- S1 -->
+<header class="site-header">
+  <div class="header-inner">
+    <a class="logo" href="index.html" aria-label="Gamecamo home">
+      <svg class="logo-icon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M7.5 6h9A5.5 5.5 0 0 1 22 11.5c0 3-2.4 5.5-5.3 5.5-1.5 0-2.9-.7-3.9-1.8H11A4.6 4.6 0 0 1 7.2 17C4.4 17 2 14.5 2 11.5A5.5 5.5 0 0 1 7.5 6ZM7 9.5v4M5 11.5h4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="10.5" r="1.1" fill="currentColor"/><circle cx="18.2" cy="13" r="1.1" fill="currentColor"/></svg>
+      <span class="logo-text">Gamecamo<strong>{}</strong></span>
+    </a>
+    <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+      <ul>
+        <li><a class="nav-link active" aria-current="page" href="index.html">Home</a></li>
+        <li><a class="nav-link" href="about.html">About us</a></li>
+        <li><a class="nav-link" href="games.html">Portfolio</a></li>
+        <li><a class="nav-link" href="page-2.html">News</a></li>
+        <li><a class="nav-link" href="page-2.html#contact">Contact us</a></li>
+      </ul>
+    </nav>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mainNav">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <aside class="side-rail" aria-label="Quick access">
+    <a href="index.html" data-tip="Home"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg></a>
+    <a href="index.html#trending" data-tip="Store"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M4 4h2l2.4 12.2A2 2 0 0 0 10.4 18h7.9a2 2 0 0 0 2-1.6L22 8H6.1M9 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a>
+    <a href="index.html#projects" data-tip="Games"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M7.5 6h9A5.5 5.5 0 0 1 22 11.5c0 3-2.4 5.5-5.3 5.5-1.5 0-2.9-.7-3.9-1.8H11A4.6 4.6 0 0 1 7.2 17C4.4 17 2 14.5 2 11.5A5.5 5.5 0 0 1 7.5 6Z"/></svg></a>
+    <a href="page-2.html" data-tip="Movies"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm2 2v2h2V7Zm4 0v2h2V7Zm4 0v2h2V7Zm4 0v2h2V7ZM6 15v2h2v-2Zm4 0v2h2v-2Zm4 0v2h2v-2Zm4 0v2h2v-2Z"/></svg></a>
+    <a href="page-2.html#testimonials" data-tip="Live"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-5.7-1.7a6 6 0 0 0 0 7.4l-1.4 1.4a8 8 0 0 1 0-10.2Zm11.4 0 1.4-1.4a8 8 0 0 1 0 10.2l-1.4-1.4a6 6 0 0 0 0-7.4ZM3.5 5.6a10 10 0 0 0 0 12.8l-1.4 1.4a12 12 0 0 1 0-15.6Zm17 0 1.4-1.4a12 12 0 0 1 0 15.6l-1.4-1.4a10 10 0 0 0 0-12.8Z"/></svg></a>
+  </aside>
+</header>
+<main>
+<!-- S2 -->
+<section class="hero reveal">
+  <span class="watermark" aria-hidden="true">camos</span>
+  <div class="hero-text">
+    <p class="eyebrow">Proved By prodesigner</p>
+    <h1>Work that we produce for our clients</h1>
+    <p class="hero-desc">Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s,</p>
+    <a class="btn btn-primary magnetic" href="#trending">Get more details <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+  </div>
+  <div class="hero-media">
+    <img src="assets/img/hero-controller.jpg" alt="Golden orange metallic game controller tilted on a dark background">
+  </div>
+</section>
+<!-- S3 -->
+<section class="duo reveal" aria-label="Featured games">
+  <figure class="duo-card"><img src="assets/img/duo-1.jpg" alt="Esports arena stage lit in orange and blue" loading="lazy"></figure>
+  <figure class="duo-card"><img src="assets/img/duo-2.jpg" alt="Neon arcade scene with colorful game lights" loading="lazy"></figure>
+</section>
+<!-- S4 -->
+<section class="trending reveal" id="trending">
+  <div class="section-head">
+    <h2>Currently Trending Games</h2>
+    <a class="btn btn-primary" href="games.html">SEE ALL</a>
+  </div>
+  <div class="trending-grid">
+    <article class="game-card reveal"><a href="game-detail.html?id=neon-vanguard" aria-label="Neon Vanguard details"><img src="assets/img/trend-1.jpg" alt="Retro gaming console glowing with neon light" loading="lazy"></a><p class="followers"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#FA9021" d="M12 2s1 3-1.5 5.5C8 10 8 12 9.5 13.5c.8-.8 1.2-1.7 1.3-2.7 1.7 1.2 3.2 3 3.2 5.2A5 5 0 0 1 9 20.5c-2.5-.4-5-2.6-5-6C4 8 9 5 12 2Z"/></svg> 40 Followers</p></article>
+    <article class="game-card reveal"><a href="game-detail.html?id=strike-protocol" aria-label="Strike Protocol details"><img src="assets/img/trend-2.jpg" alt="Player aiming in a first person shooter game on PC" loading="lazy"></a><p class="followers"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#FA9021" d="M12 2s1 3-1.5 5.5C8 10 8 12 9.5 13.5c.8-.8 1.2-1.7 1.3-2.7 1.7 1.2 3.2 3 3.2 5.2A5 5 0 0 1 9 20.5c-2.5-.4-5-2.6-5-6C4 8 9 5 12 2Z"/></svg> 40 Followers</p></article>
+    <article class="game-card reveal"><a href="game-detail.html?id=circuit-rush" aria-label="Circuit Rush details"><img src="assets/img/trend-3.jpg" alt="RGB gaming keyboard and setup in a dark room" loading="lazy"></a><p class="followers"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#FA9021" d="M12 2s1 3-1.5 5.5C8 10 8 12 9.5 13.5c.8-.8 1.2-1.7 1.3-2.7 1.7 1.2 3.2 3 3.2 5.2A5 5 0 0 1 9 20.5c-2.5-.4-5-2.6-5-6C4 8 9 5 12 2Z"/></svg> 40 Followers</p></article>
+    <article class="game-card reveal"><a href="game-detail.html?id=titan-forge" aria-label="Titan Forge details"><img src="assets/img/trend-4.jpg" alt="Gaming PC build with bright RGB fans" loading="lazy"></a><p class="followers"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#FA9021" d="M12 2s1 3-1.5 5.5C8 10 8 12 9.5 13.5c.8-.8 1.2-1.7 1.3-2.7 1.7 1.2 3.2 3 3.2 5.2A5 5 0 0 1 9 20.5c-2.5-.4-5-2.6-5-6C4 8 9 5 12 2Z"/></svg> 40 Followers</p></article>
+  </div>
+</section>
+<!-- S5 -->
+<section class="about reveal" id="about">
+  <p class="breadcrumb">Home &gt; <span>Services</span></p>
+  <div class="about-grid">
+    <figure class="about-media"><img src="assets/img/ghost-soldier.jpg" alt="Special forces soldier wearing a skull mask in dark tones" loading="lazy"></figure>
+    <div class="about-text">
+      <h2>Lorem Ipsum is simply dummy text of the printing and.</h2>
+      <p>Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.</p>
+      <a class="btn btn-primary" href="#video">Read more <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
+  </div>
+</section>
+<!-- S6 -->
+<section class="center-title reveal">
+  <h2>Lorem Ipsum is simply dummy text of the printing and.</h2>
+  <p>Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s,</p>
+</section>
+<!-- S7 -->
+<section class="video-section reveal" id="video">
+  <div class="video-thumb">
+    <img src="assets/img/video-thumb.jpg" alt="First person shooter gameplay scene with a rifle scope" loading="lazy">
+    <button class="play-btn" id="playBtn" type="button" aria-label="Play trailer">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#111" d="M8 5v14l11-7z"/></svg>
+    </button>
+    <p class="play-note" id="playNote" hidden>Trailer is not included in this static version.</p>
+  </div>
+  <div class="video-text">
+    <h2>Lorem Ipsum is simply dummy text.</h2>
+    <p>Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s,</p>
+    <ul class="checklist">
+      <li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Lorem Ipsum is simply</li>
+      <li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Lorem Ipsum is simply</li>
+      <li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Lorem Ipsum is simply</li>
+      <li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Lorem Ipsum is simply</li>
+    </ul>
+  </div>
+</section>
+<!-- S8 -->
+<section class="projects reveal" id="projects">
+  <h2 class="centered">Our Recent Projects</h2>
+  <p class="centered-sub">Lorem Ipsum is simply dummy text of the printing and typesetting industry.</p>
+  <div class="projects-grid">
+      <figure class="project-card reveal"><a href="game-detail.html?id=arcade-odyssey" aria-label="Arcade Odyssey details"><img src="assets/img/project-1.jpg" alt="Neon arcade hall with glowing game cabinets" loading="lazy"></a></figure>
+      <figure class="project-card reveal"><a href="game-detail.html?id=shadow-circuit" aria-label="Shadow Circuit details"><img src="assets/img/project-2.jpg" alt="Gamer wearing a headset at a PC gaming setup" loading="lazy"></a></figure>
+      <figure class="project-card reveal"><a href="game-detail.html?id=mech-arena-x" aria-label="Mech Arena X details"><img src="assets/img/project-3.jpg" alt="RGB gaming PC case with colorful lighting" loading="lazy"></a></figure>
+      <figure class="project-card reveal"><a href="game-detail.html?id=kingdom-tactics" aria-label="Kingdom Tactics details"><img src="assets/img/project-4.jpg" alt="Large TV screen in a gaming living room" loading="lazy"></a></figure>
+      <figure class="project-card reveal"><a href="game-detail.html?id=pixel-carnival" aria-label="Pixel Carnival details"><img src="assets/img/project-5.jpg" alt="Colorful arcade lounge with rows of machines" loading="lazy"></a></figure>
+      <figure class="project-card reveal"><a href="game-detail.html?id=crimson-arcade" aria-label="Crimson Arcade details"><img src="assets/img/project-6.jpg" alt="Red neon arcade machine glowing in the dark" loading="lazy"></a></figure>
+    </div>
+  <p class="centered-btn"><a class="btn btn-primary" href="page-2.html">SEE ALL</a></p>
+</section>
+<!-- S9 -->
+<section class="watermark-band" aria-hidden="true">
+  <span class="watermark big">camos</span>
+  <svg class="controller-outline" viewBox="0 0 24 24" width="340" height="340"><path d="M7.5 6h9A5.5 5.5 0 0 1 22 11.5c0 3-2.4 5.5-5.3 5.5-1.5 0-2.9-.7-3.9-1.8H11A4.6 4.6 0 0 1 7.2 17C4.4 17 2 14.5 2 11.5A5.5 5.5 0 0 1 7.5 6Z" fill="none" stroke="#3a3a3a" stroke-width="0.7"/><path d="M7 9.5v4M5 11.5h4" stroke="#3a3a3a" stroke-width="0.7" stroke-linecap="round"/></svg>
+</section>
+</main>
+<!-- S10 -->
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <p class="footer-logo">CAMOS <span>LAB</span></p>
+      <p>Lorem Ipsum is simply dummy text of the printing and typesetting industry.</p>
+      <p class="footer-handle">@Lorem</p>
+    </div>
+    <nav class="footer-col" aria-label="About us links">
+      <h4>About us</h4>
+      <ul>
+        <li><a href="#">Zeus</a></li>
+        <li><a href="games.html">Portfolio</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="page-2.html#contact">Contact us</a></li>
+      </ul>
+    </nav>
+    <div class="footer-col">
+      <h4>Contact us</h4>
+      <p>Lorem Ipsum is simply dummy text of the printing and typesetting industry.</p>
+      <p class="footer-phone">+908 89097 890</p>
+    </div>
+    <div class="footer-social" aria-label="Social links">
+      <a href="#" aria-label="Facebook">f</a>
+      <a href="#" aria-label="Instagram">ig</a>
+      <a href="#" aria-label="Twitter">t</a>
+      <a href="#" aria-label="LinkedIn">in</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>Copyright © 2022 prodesigner. All rights reserved</p>
+  </div>
+</footer>
+<script src="js/main.js"></script>
+</body>
+</html>

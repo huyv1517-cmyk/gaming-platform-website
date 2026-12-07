@@ -1,0 +1,124 @@
+/* ============================================================
+   ORBIT — khám phá hệ Mặt Trời tương tác.
+   Nền vũ trụ đen, giao diện HUD kính mờ nổi trên canvas.
+   ============================================================ */
+@font-face { font-family: "Clash Display"; src: url("../../assets/fonts/clash-display-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Clash Display"; src: url("../../assets/fonts/clash-display-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Satoshi"; src: url("../../assets/fonts/satoshi-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Satoshi"; src: url("../../assets/fonts/satoshi-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Satoshi"; src: url("../../assets/fonts/satoshi-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --ink: #eef2ff;
+  --muted: #9aa7c7;
+  --accent: #ffb340;
+  --glass: rgba(13, 18, 38, 0.66);
+  --glass-line: rgba(140, 165, 255, 0.22);
+  --font-head: "Clash Display", sans-serif;
+  --font-body: "Satoshi", sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: var(--font-body);
+  background: #02030a;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+/* Canvas phủ kín màn hình, nằm dưới mọi HUD */
+#orbitCanvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Lớp phủ giao diện dùng chung */
+.hud { position: fixed; z-index: 10; }
+
+/* --- Tiêu đề --- */
+.hud-title { top: 22px; left: 24px; pointer-events: none; }
+.hud-title h1 {
+  font-family: var(--font-head); font-weight: 700;
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  letter-spacing: 0.32em; line-height: 1;
+  background: linear-gradient(120deg, #fff 20%, var(--accent) 80%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hud-title p { color: var(--muted); margin-top: 8px; font-size: 0.98rem; max-width: 340px; }
+
+/* --- Bảng điều khiển --- */
+.hud-controls {
+  top: 22px; right: 24px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end;
+  background: var(--glass); border: 1px solid var(--glass-line);
+  border-radius: 16px; padding: 12px 16px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  max-width: min(92vw, 560px);
+}
+.ctl { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--ink); }
+.ctl-speed { flex-direction: column; align-items: stretch; gap: 4px; min-width: 130px; }
+.ctl-speed strong { color: var(--accent); }
+.ctl-speed input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.chk { cursor: pointer; user-select: none; }
+.chk input { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+.btn {
+  font-family: var(--font-body); font-weight: 700; font-size: 0.88rem;
+  color: #131a30; background: linear-gradient(135deg, #ffd27a, var(--accent));
+  border: none; border-radius: 999px; padding: 9px 18px; cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(255, 179, 64, 0.35); }
+
+/* --- Thẻ thông tin hành tinh --- */
+#planetCard {
+  position: fixed; z-index: 20;
+  top: 50%; right: 24px; transform: translate(30px, -50%);
+  width: min(330px, 88vw);
+  background: var(--glass); border: 1px solid var(--glass-line);
+  border-radius: 20px; padding: 26px 24px 22px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; pointer-events: none;
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+#planetCard.open { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
+.card-close {
+  position: absolute; top: 10px; right: 14px;
+  background: none; border: none; color: var(--muted);
+  font-size: 1.6rem; line-height: 1; cursor: pointer;
+}
+.card-close:hover { color: #fff; }
+.card-kicker { color: var(--accent); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.72rem; }
+#planetCard h2 { font-family: var(--font-head); font-weight: 700; font-size: 2rem; margin: 6px 0 8px; }
+.card-desc { color: var(--muted); line-height: 1.55; font-size: 0.95rem; margin-bottom: 16px; }
+.card-stats { display: grid; gap: 0; }
+.card-stats .row {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 9px 0; border-top: 1px solid rgba(140, 165, 255, 0.14);
+}
+.card-stats dt { color: var(--muted); font-size: 0.88rem; }
+.card-stats dd { font-weight: 700; font-size: 0.92rem; text-align: right; }
+.btn-free { margin-top: 18px; width: 100%; }
+
+/* --- Thanh pill chọn nhanh --- */
+.hud-pills {
+  bottom: 20px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  max-width: 96vw;
+}
+.pill {
+  font-family: var(--font-body); font-weight: 500; font-size: 0.88rem;
+  color: var(--ink); background: var(--glass);
+  border: 1px solid var(--glass-line); border-radius: 999px;
+  padding: 8px 16px; cursor: pointer;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.pill:hover { border-color: var(--accent); transform: translateY(-2px); }
+.pill.active { background: linear-gradient(135deg, #ffd27a, var(--accent)); color: #131a30; font-weight: 700; border-color: transparent; }

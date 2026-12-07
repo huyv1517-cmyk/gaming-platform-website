@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crazy FX Station — One Page, All The Madness</title>
+<meta name="description" content="A single page packed with wild pure HTML/CSS/JS effects: kinetic type, particle cursor trails, gravity blocks, a horizontal gallery and a magnetic button.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<!-- Canvas hạt toàn màn hình: bay trên mọi thứ nhưng không chặn click -->
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <a class="logo" href="#hero">FX<span>⚡</span>STATION</a>
+  <nav class="topnav">
+    <a href="#hero">Kinetic</a>
+    <a href="#cursor-playground">Particles</a>
+    <a href="#gravity">Gravity</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#finale">Finale</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ TRẠM 1: HERO KINETIC ============ -->
+  <section id="hero" class="station hero-station">
+    <p class="station-tag">Station 01 — Kinetic Type</p>
+    <h1 class="hero-title" aria-label="Crazy FX Station"><span class="fx-letter" style="--i:0">C</span><span class="fx-letter" style="--i:1">R</span><span class="fx-letter" style="--i:2">A</span><span class="fx-letter" style="--i:3">Z</span><span class="fx-letter" style="--i:4">Y</span><span class="fx-letter" style="--i:5">&nbsp;</span><span class="fx-letter" style="--i:6">F</span><span class="fx-letter" style="--i:7">X</span><span class="fx-letter" style="--i:8">&nbsp;</span><span class="fx-letter" style="--i:9">S</span><span class="fx-letter" style="--i:10">T</span><span class="fx-letter" style="--i:11">A</span><span class="fx-letter" style="--i:12">T</span><span class="fx-letter" style="--i:13">I</span><span class="fx-letter" style="--i:14">O</span><span class="fx-letter" style="--i:15">N</span></h1>
+    <p class="hero-sub">One page. Zero libraries. Every scroll drops you into a new toy:
+      bouncing letters, a particle tail glued to your cursor, falling neon blocks,
+      a sideways gallery and a button that cannot resist you.</p>
+    <div class="hero-cta">
+      <a class="btn-neon" href="#gravity">Drop the blocks ↓</a>
+      <a class="btn-ghost" href="#gallery">Enter the gallery →</a>
+    </div>
+    <p class="scroll-hint" aria-hidden="true">▼ scroll into the madness ▼</p>
+  </section>
+
+  <!-- ============ TRẠM 2: ĐUÔI HẠT CON TRỎ ============ -->
+  <section id="cursor-playground" class="station">
+    <p class="station-tag">Station 02 — Particle Cursor</p>
+    <h2 class="station-title">Your cursor is <em>on fire</em></h2>
+    <p class="station-text">Move your mouse anywhere on this page and watch the glowing trail.
+      Feeling dramatic? <strong>Click anywhere</strong> for a particle explosion.
+      The whole show is capped at 180 live particles so it stays at a smooth 60fps.</p>
+    <div class="playground-box">
+      <p>✦ wiggle here ✦ click here ✦</p>
+    </div>
+  </section>
+
+  <!-- ============ TRẠM 3: CHỮ RỤNG TRỌNG LỰC ============ -->
+  <section id="gravity" class="station">
+    <p class="station-tag">Station 03 — Gravity Blocks</p>
+    <h2 class="station-title">Words that <em>fall down</em></h2>
+    <p class="station-text">Hand-rolled physics: gravity, floor bounces and almost-honest stacking.
+      Drop more blocks, start an earthquake, or turn gravity off and let them drift.</p>
+    <div class="gravity-controls">
+      <button type="button" id="btnSpawn" class="ctl-btn">＋ Spawn blocks</button>
+      <button type="button" id="btnQuake" class="ctl-btn ctl-quake">💥 Earthquake</button>
+      <button type="button" id="btnGravity" class="ctl-btn ctl-gravity">Gravity: ON</button>
+    </div>
+    <div id="gravity-stage" aria-label="Gravity playground"></div>
+  </section>
+
+  <!-- ============ TRẠM 4: HÀNH LANG CUỘN NGANG ============ -->
+  <section id="gallery">
+    <div class="gallery-wrap">
+      <div class="gallery-sticky">
+        <p class="station-tag gallery-tag">Station 04 — Sideways Gallery · keep scrolling ↓</p>
+        <div class="gallery-track">
+          <article class="room room-neon">
+            <h3>NEON</h3>
+            <p class="neon-sign">OPEN<br>ALL NIGHT</p>
+            <p class="room-note">Pure CSS glow, zero images.</p>
+          </article>
+          <article class="room room-glitch">
+            <h3>GLITCH</h3>
+            <p class="glitch" data-text="REALITY.EXE">REALITY.EXE</p>
+            <p class="room-note">RGB-split text tearing itself apart.</p>
+          </article>
+          <article class="room room-blob">
+            <h3>BLOB</h3>
+            <div class="blob" aria-hidden="true"></div>
+            <p class="room-note">A living puddle of gradient, morphing forever.</p>
+          </article>
+          <article class="room room-marquee">
+            <h3>MARQUEE</h3>
+            <div class="marquee" aria-hidden="true">
+              <div class="marquee-row"><span>SCROLL · FLY · BOUNCE · GLOW ·&nbsp;</span><span>SCROLL · FLY · BOUNCE · GLOW ·&nbsp;</span></div>
+              <div class="marquee-row reverse"><span>ZOOM · POP · NEON · WILD ·&nbsp;</span><span>ZOOM · POP · NEON · WILD ·&nbsp;</span></div>
+            </div>
+            <p class="room-note">Two rivers of type, flowing against each other.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRẠM 5: NÚT NAM CHÂM + KẾT ============ -->
+  <section id="finale" class="station finale-station">
+    <p class="station-tag">Station 05 — The Magnetic Finale</p>
+    <h2 class="station-title">This button <em>wants</em> your cursor</h2>
+    <p class="station-text">Move close and it leans in. Click it… if you dare.</p>
+    <div class="magnet-wrap">
+      <button type="button" id="magnetBtn">CLICK ME</button>
+    </div>
+    <p id="survived" class="survived" hidden>🎉 You survived the station 🎉</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>Crazy FX Station — built with pure HTML, CSS &amp; JavaScript. No libraries were harmed.</p>
+</footer>
+
+<script src="js/fx.js"></script>
+</body>
+</html>

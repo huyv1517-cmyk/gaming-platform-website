@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alex Carter — Designer &amp; Developer</title>
+<meta name="description" content="Portfolio of Alex Carter, designer and front-end developer.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<!-- Thanh cảnh báo: luôn hiển thị ngay từ đầu, kể cả khi trang còn "bình thường" -->
+<div id="warnBar" role="note">
+  <span class="warn-dot" aria-hidden="true"></span>
+  <span class="warn-text">This page contains flashing lights and sudden sounds.</span>
+  <span class="warn-esc">ESC = escape</span>
+  <span class="warn-actions">
+    <button id="btnSound" type="button">Sound: Off</button>
+    <button id="btnLeave" type="button">Leave</button>
+  </span>
+</div>
+
+<!-- Toàn bộ nội dung "bình thường" được bọc trong #normalWorld để ẩn khi trang chết -->
+<div id="normalWorld">
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="#hero">Alex Carter</a>
+      <nav class="main-nav" aria-label="Main">
+        <a href="#about">About</a>
+        <a href="#works">Works</a>
+        <a href="#testimonials">Testimonials</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section id="hero">
+      <div class="wrap">
+        <p class="hero-kicker corruptible">Designer &amp; Developer — Portland, OR</p>
+        <h1 class="corruptible" id="heroTitle"><span class="hero-letter">W</span><span class="hero-letter">e</span><span class="hero-letter">l</span><span class="hero-letter">c</span><span class="hero-letter">o</span><span class="hero-letter">m</span><span class="hero-letter">e</span><span class="hero-letter">&nbsp;</span><span class="hero-letter">t</span><span class="hero-letter">o</span><span class="hero-letter">&nbsp;</span><span class="hero-letter">m</span><span class="hero-letter">y</span><span class="hero-letter">&nbsp;</span><span class="hero-letter">p</span><span class="hero-letter">o</span><span class="hero-letter">r</span><span class="hero-letter">t</span><span class="hero-letter">f</span><span class="hero-letter">o</span><span class="hero-letter">l</span><span class="hero-letter">i</span><span class="hero-letter">o</span></h1>
+        <p class="hero-sub corruptible">I build clean, friendly websites for small studios and brave startups. Take a look around — everything here is perfectly normal.</p>
+        <div class="hero-cta">
+          <a class="btn btn-dark" href="#works">See my work</a>
+          <a class="btn btn-ghost" href="#contact">Get in touch</a>
+        </div>
+      </div>
+      <!-- Vệt tối mờ xuất hiện trên hero sau lần tắt phụt đầu tiên (JS bật) -->
+      <div class="hero-smudge" aria-hidden="true"></div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about">
+      <div class="wrap about-grid">
+        <div>
+          <h2 class="corruptible">About me</h2>
+          <p class="corruptible">I'm Alex Carter, a product designer and front-end developer with nine years of experience turning fuzzy ideas into tidy interfaces.</p>
+          <p class="corruptible">My favourite projects are the quiet ones: dashboards that make sense, checkout flows that don't fight back, and homepages that load before you blink.</p>
+        </div>
+        <ul class="skill-list">
+          <li>Interface design</li>
+          <li>Design systems</li>
+          <li>HTML / CSS / JavaScript</li>
+          <li>Accessibility audits</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- WORKS -->
+    <section id="works">
+      <div class="wrap">
+        <h2 class="corruptible">Selected works</h2>
+        <p class="section-sub corruptible">Four recent projects I'm proud of. Nothing unusual about any of them.</p>
+        <div class="works-grid">
+
+          <article class="work-card">
+            <div class="work-thumb thumb-1" aria-hidden="true">
+              <svg viewBox="0 0 120 80" width="120" height="80"><circle cx="88" cy="22" r="10" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M4 66 L40 30 L62 52 L84 34 L116 66 Z" fill="none" stroke="#ffffff" stroke-width="2"/></svg>
+            </div>
+            <h3 class="corruptible">Northwind Studio</h3>
+            <p>A calm booking site for a photography studio in the mountains.</p>
+          </article>
+
+          <article class="work-card">
+            <div class="work-thumb thumb-2" aria-hidden="true">
+              <svg viewBox="0 0 120 80" width="120" height="80"><path d="M6 50 Q 26 30, 46 50 T 86 50 T 126 50" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M6 62 Q 26 44, 46 62 T 86 62 T 126 62" fill="none" stroke="#ffffff" stroke-width="2"/></svg>
+            </div>
+            <h3 class="corruptible">Tidepool Analytics</h3>
+            <p>A friendly dashboard that turns ocean-sensor data into charts.</p>
+          </article>
+
+          <article class="work-card">
+            <div class="work-thumb thumb-3" aria-hidden="true">
+              <svg viewBox="0 0 120 80" width="120" height="80"><rect x="26" y="14" width="68" height="52" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M26 32 H94 M44 14 V66" stroke="#ffffff" stroke-width="2"/></svg>
+            </div>
+            <h3 class="corruptible">Paperplane Mail</h3>
+            <p>A tiny email client with a big respect for your attention.</p>
+          </article>
+
+          <article class="work-card">
+            <div class="work-thumb thumb-4" aria-hidden="true">
+              <svg viewBox="0 0 120 80" width="120" height="80"><circle cx="60" cy="40" r="24" fill="none" stroke="#ffffff" stroke-width="2"/><circle cx="60" cy="40" r="4" fill="#ffffff"/><path d="M60 16 V6 M60 74 V64 M36 40 H26 M94 40 H84" stroke="#ffffff" stroke-width="2"/></svg>
+            </div>
+            <h3 class="corruptible">Clockwork Bakery</h3>
+            <p>Online ordering for a bakery that opens at five every morning.</p>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section id="testimonials">
+      <div class="wrap">
+        <h2 class="corruptible">Kind words</h2>
+        <div class="testi-grid">
+          <blockquote>
+            <p class="corruptible">"Alex rebuilt our site in three weeks and bookings doubled. Calm, fast, and weirdly always available."</p>
+            <cite>— Mara Jensen, Northwind Studio</cite>
+          </blockquote>
+          <blockquote>
+            <p class="corruptible">"The rare developer who reads the brief twice. Our dashboard finally makes sense to everyone."</p>
+            <cite>— Tomás Rivera, Tidepool Analytics</cite>
+          </blockquote>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact">
+      <div class="wrap">
+        <h2 class="corruptible">Let's work together</h2>
+        <p class="section-sub corruptible">Tell me about your project. I usually reply within one working day.</p>
+        <form class="contact-form" autocomplete="off">
+          <label>Your name
+            <input type="text" name="name" placeholder="Jane Appleseed">
+          </label>
+          <label>Email
+            <input type="email" name="email" placeholder="jane@example.com">
+          </label>
+          <label>Message
+            <textarea name="message" rows="4" placeholder="We need a website that..."></textarea>
+          </label>
+          <button class="btn btn-dark" type="button">Send message</button>
+        </form>
+        <!-- V3: dòng chữ nhỏ xuất hiện sau khi hộp "xin vị trí giả" bị đóng -->
+        <p id="locateNote" hidden>it already knows.</p>
+      </div>
+    </section>
+
+    <!-- V2: bóng ma đứng ngay trong trang — JS sẽ dời nó vào section đang xem, mỗi lần gần trung tâm hơn -->
+    <div id="figureInPage" aria-hidden="true">
+      <svg viewBox="0 0 100 260" role="img" aria-label="A dark figure standing in the page">
+        <ellipse cx="50" cy="30" rx="16" ry="21"/>
+        <path d="M50 46 C 35 58, 30 112, 32 260 L 68 260 C 70 112, 65 58, 50 46 Z"/>
+        <!-- V3: tròng trắng + con ngươi riêng (.pupil) để JS cho mắt dõi theo con trỏ -->
+        <circle class="fig-eye" cx="44" cy="30" r="2.6"/>
+        <circle class="fig-eye" cx="56" cy="30" r="2.6"/>
+        <circle class="pupil" cx="44" cy="30" r="1.2"/>
+        <circle class="pupil" cx="56" cy="30" r="1.2"/>
+      </svg>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Alex Carter</span>
+      <!-- V3: dòng lỗi nhỏ còn sót lại sau màn hình lỗi giả -->
+      <span id="errorNote" hidden>error: it is inside the page now</span>
+      <span class="corruptible">Built by hand. No templates, no trackers, no ghosts.</span>
+    </div>
+  </footer>
+
+</div><!-- /#normalWorld -->
+
+<!-- Lớp phủ: canvas vệt khói theo con trỏ -->
+<canvas id="smokeCanvas" aria-hidden="true"></canvas>
+
+<!-- V2: lớp phủ đèn pin — từ mức 3, chỉ vòng sáng quanh con trỏ là nhìn rõ -->
+<div id="flashlight" aria-hidden="true"></div>
+
+<!-- V2: vết nứt ở góc màn hình, đậm dần theo mức hỏng -->
+<div id="cracks" aria-hidden="true">
+  <svg viewBox="0 0 300 300">
+    <path d="M300 0 L252 38 L266 74 L218 108 L232 142 L188 168"/>
+    <path d="M266 74 L228 66 L204 92"/>
+    <path d="M218 108 L176 96 L150 128"/>
+    <path d="M300 62 L268 96 L282 132 L244 158"/>
+    <path d="M252 38 L216 22 L188 44"/>
+    <path d="M232 142 L196 148 L172 176"/>
+  </svg>
+</div>
+
+<!-- V2: con trỏ ma — tự trượt đi "click" đồ của người dùng khi bị nhập hồn -->
+<div id="phantomCursor" aria-hidden="true">
+  <svg viewBox="0 0 24 28" width="26" height="30">
+    <path d="M4 2 L21 15.5 L13 17 L16.2 24.5 L13.2 26 L10 18.4 L4.5 22.5 Z" fill="rgba(232,232,238,.82)" stroke="rgba(10,10,12,.45)" stroke-width="1"/>
+  </svg>
+</div>
+
+<!-- V2: đường nối tạm khi con trỏ ma "nắm" con trỏ thật của người dùng -->
+<svg id="dragLine" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0"/></svg>
+
+<!-- Lớp phủ tắt phụt: bóng tối + bóng người + mặt ma -->
+<div id="blackout" aria-hidden="true">
+  <div id="figure">
+    <svg viewBox="0 0 100 260" role="img" aria-label="A dark figure">
+      <ellipse cx="50" cy="30" rx="16" ry="21"/>
+      <path d="M50 46 C 35 58, 30 112, 32 260 L 68 260 C 70 112, 65 58, 50 46 Z"/>
+      <circle class="fig-eye" cx="44" cy="30" r="1.7"/>
+      <circle class="fig-eye" cx="56" cy="30" r="1.7"/>
+    </svg>
+  </div>
+  <div id="scareFace">
+    <svg viewBox="0 0 200 260" role="img" aria-label="A pale face">
+      <ellipse class="face-skin" cx="100" cy="130" rx="78" ry="118"/>
+      <ellipse cx="68" cy="104" rx="10" ry="31" fill="#000"/>
+      <ellipse cx="132" cy="104" rx="10" ry="31" fill="#000"/>
+      <ellipse cx="100" cy="198" rx="15" ry="38" fill="#000"/>
+      <circle cx="91" cy="152" r="2.4" fill="#000"/>
+      <circle cx="109" cy="152" r="2.4" fill="#000"/>
+      <path class="face-crack" d="M150 40 L138 78 L148 96" fill="none"/>
+      <path class="face-crack" d="M44 210 L62 188 L58 168" fill="none"/>
+    </svg>
+  </div>
+</div>
+
+<!-- Màn hình kết: trang đã "chết" -->
+<div id="deadScreen" hidden>
+  <p class="dead-line"><span id="deadText">it's behind you now.</span></p>
+  <!-- V3: dòng hai ở finale — "nó" gõ thêm sau dòng chính -->
+  <p class="dead-line dead-line-2"><span id="deadText2"></span></p>
+  <button id="btnRestart" type="button">Run it back</button>
+</div>
+
+<!-- V3: chữ chớp loé (subliminal) — hiện 120ms ở vị trí ngẫu nhiên rồi biến mất -->
+<div id="subliminalWord" aria-hidden="true"></div>
+
+<!-- V3: thanh tải file GIẢ — chỉ là phần tử trong trang, không tải gì thật -->
+<div id="fakeDownload" hidden role="presentation">
+  <p class="dl-title">downloading <strong>your_reflection.jpg</strong></p>
+  <div class="dl-bar"><div class="dl-fill"></div></div>
+  <p class="dl-status"><span class="dl-pct">0%</span><span class="dl-done" hidden>saved to your nightmares</span></p>
+</div>
+
+<!-- V3: hộp xin vị trí GIẢ kiểu trình duyệt — không gọi API vị trí thật -->
+<div id="fakeLocate" hidden role="presentation">
+  <p class="loc-text"><strong>alexcarter.dev</strong> wants to know your location</p>
+  <div class="loc-actions">
+    <button type="button" class="locate-btn" data-loc="block">Block</button>
+    <button type="button" class="locate-btn" data-loc="allow">Allow</button>
+  </div>
+</div>
+
+<!-- V3: màn hình lỗi trình duyệt GIẢ (parody giao diện lỗi chung) -->
+<div id="fakeError" hidden role="presentation">
+  <div class="err-box">
+    <p class="err-icon" aria-hidden="true">:(</p>
+    <h2 class="err-title">Aw, snap!</h2>
+    <p class="err-sub">Something went wrong while displaying this page.</p>
+    <button type="button" id="fakeReload">Reload</button>
+  </div>
+</div>
+
+<script src="js/haunted.js"></script>
+</body>
+</html>
