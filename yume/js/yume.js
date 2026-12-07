@@ -238,15 +238,47 @@ const spriteStar = (() => {
   g.beginPath(); g.arc(24, 24, 22, 0, 6.29); g.fill();
   return c;
 })();
-/* Sprite hoa rơi v16: 4 hình cắt từ ảnh mẫu PO duyệt (2 cánh lẻ + 2 bông).
-   Dùng chuỗi "?v=16" cố định vì khối này nằm TRƯỚC khai báo const ASSET_V
-   (dùng ASSET_V ở đây sẽ lỗi TDZ). */
-const petalImgs = {};
-for (const [key, src] of [["canh1", "assets/petals/canh-1.png?v=16"], ["canh2", "assets/petals/canh-2.png?v=16"], ["bongFront", "assets/petals/bong-front.png?v=16"], ["bongCup", "assets/petals/bong-cup.png?v=16"]]) {
-  const im = new Image();
-  im.src = src;
-  petalImgs[key] = im;
+/* v18: sprite cánh hoa VẼ BẰNG CODE — cánh nhỏ mềm hồng nhạt như
+   video mẫu; mỗi loại có mặt trước (hồng rõ) và mặt sau (nhạt gần
+   trắng hồng). Vẽ ở độ phân giải gấp đôi rồi thu nhỏ cho mép mềm. */
+function makeSoftPetal(w2, h2, front) {
+  const cv = document.createElement("canvas");
+  cv.width = w2 * 2; cv.height = h2 * 2;
+  const c = cv.getContext("2d");
+  c.scale(2, 2);
+  const w = w2, h = h2, cx = w / 2;
+  const grad = c.createLinearGradient(0, h, 0, 0);
+  if (front) {
+    grad.addColorStop(0, "#f282ab");
+    grad.addColorStop(0.55, "#f9aec9");
+    grad.addColorStop(1, "#ffe3ee");
+  } else {
+    grad.addColorStop(0, "#f6c3d4");
+    grad.addColorStop(0.55, "#fadde8");
+    grad.addColorStop(1, "#fff2f7");
+  }
+  c.fillStyle = grad;
+  c.beginPath();
+  c.moveTo(cx, h * 0.98);
+  c.bezierCurveTo(cx - w * 0.52, h * 0.72, cx - w * 0.46, h * 0.30, cx - w * 0.16, h * 0.06);
+  c.lineTo(cx, h * 0.16);
+  c.lineTo(cx + w * 0.16, h * 0.06);
+  c.bezierCurveTo(cx + w * 0.46, h * 0.30, cx + w * 0.52, h * 0.72, cx, h * 0.98);
+  c.fill();
+  /* nếp gấp giữa cánh: vệt tối mềm chạy dọc (mặt trước rõ hơn) */
+  const fold = c.createLinearGradient(cx - w * 0.10, 0, cx + w * 0.10, 0);
+  fold.addColorStop(0, "rgba(190,80,120,0)");
+  fold.addColorStop(0.5, front ? "rgba(190,80,120,0.20)" : "rgba(190,80,120,0.10)");
+  fold.addColorStop(1, "rgba(190,80,120,0)");
+  c.fillStyle = fold;
+  c.fillRect(cx - w * 0.10, h * 0.10, w * 0.20, h * 0.85);
+  return cv;
 }
+const petalSpr = {
+  p1: { front: makeSoftPetal(46, 56, true), back: makeSoftPetal(46, 56, false) },
+  p2: { front: makeSoftPetal(38, 58, true), back: makeSoftPetal(38, 58, false) },
+  p3: { front: makeSoftPetal(52, 50, true), back: makeSoftPetal(52, 50, false) }
+};
 
 const bloomCanvas = makeSpriteCanvas(4, 4);
 const bloomCtx = bloomCanvas.getContext("2d");
@@ -371,7 +403,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 16;
+const ASSET_V = 18;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -561,7 +593,7 @@ if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D
    khối mặt nạ v10); hoa bay theo gió tự nhiên windNow. Hoa
    KHÔNG đáp/nổi ở đâu cả — chạm vùng Hồ/Cỏ của mặt nạ thì
    chuyển trạng thái "fade" và tan dần rồi biến mất. */
-const MAX_PETALS = 90;
+const MAX_PETALS = 150;
 const PETAL_CAP = REDUCED ? 30 : MAX_PETALS;
 const petals = [];
 function spawnPetalFromCanopy() {
@@ -579,21 +611,20 @@ function spawnPetalFromCanopy() {
     x = plateX(0.76 + Math.cos(ang) * rad * 0.24);
     y = plateY(0.15 + Math.sin(ang) * rad * 0.15);
   }
-  const rk = Math.random();
-  const kind = rk < 0.44 ? "canh1" : rk < 0.88 ? "canh2" : rk < 0.94 ? "bongFront" : "bongCup";
+  const kind = ["p1", "p2", "p3"][Math.floor(Math.random() * 3)];
   petals.push({
     x, y, kind,
-    vx: -6 + Math.random() * 10, vy: (15 + Math.random() * 20) * (0.55 + layer * 0.4),
-    rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2.4,
-    size: [5, 8, 12][layer] * (0.8 + Math.random() * 0.45),
+    vx: -6 + Math.random() * 10, vy: (10 + Math.random() * 14) * (0.55 + layer * 0.4),
+    rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.5,
+    size: [4.5, 7, 10.5][layer] * (0.8 + Math.random() * 0.45),
     layer, ph: Math.random() * 6.28,
     state: "fall", fade: 1
   });
 }
-/* Rải sẵn 40 cánh đang bay giữa cảnh lúc tải trang (vẫn là hoa
+/* Rải sẵn 70 cánh đang bay giữa cảnh lúc tải trang (vẫn là hoa
    đã rời từ tán cây trước đó, một phần đã bị gió thổi về phía
    hồ) để cảnh không trống hoa lúc đầu */
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < 70; i++) {
   spawnPetalFromCanopy();
   petals[i].y = Math.random() * H;
   petals[i].x -= Math.random() * W * 0.35;
@@ -1048,18 +1079,21 @@ function drawCat(t, cx, cy, s) {
 function drawPetals() {
   const dt = lastDt; /* chỉ draw() gọi hàm này, luôn theo lastDt */
   const petalCapNow = Math.max(6, Math.floor(PETAL_CAP * qDensity()));
-  if (petals.length < petalCapNow && Math.random() < dt * 6 * qDensity()) {
+  if (petals.length < petalCapNow && Math.random() < dt * 9 * qDensity()) {
     spawnPetalFromCanopy(); /* v5: hoa CHỈ rời từ tán cây */
   }
   for (let i = petals.length - 1; i >= 0; i--) {
     const p = petals[i];
-    p.ph += dt * 2;
+    p.ph += dt * 1.35;
     /* Gió tự nhiên thổi từ phía cây (phải) ra hồ (trái):
        cánh hoa bị đẩy về -x mạnh/yếu theo windNow qua windX.
        Hoa rơi LIÊN TỤC một trạng thái duy nhất (v7 bỏ hẳn nổi
        trên mặt hồ). */
-    p.x += (p.vx - windX * 0.45 + Math.sin(p.ph) * 9) * dt;
-    p.y += p.vy * dt;
+    /* v17: rơi kiểu lá — cánh nằm phẳng (mặt hứng gió) thì rơi chậm
+       và liệng ngang mạnh; cánh nghiêng cạnh thì rơi nhanh, ít liệng */
+    const flutterFall = 0.72 + 0.5 * Math.abs(Math.sin(p.ph * 0.7));
+    p.x += (p.vx - windX * 0.45 + Math.sin(p.ph) * 9 * (1.6 - flutterFall)) * dt;
+    p.y += p.vy * flutterFall * dt;
     p.rot += p.vr * dt;
     /* v10: hoa chạm vùng Hồ/Cỏ của MẶT NẠ (kiểm tra nhãn tại
        đúng vị trí hoa mỗi frame) thì chuyển state "fade", fade
@@ -1075,14 +1109,17 @@ function drawPetals() {
       if (fade <= 0) { petals.splice(i, 1); continue; }
     }
     if (p.y > H + 16 || p.x < -24 || p.x > W + 24) { petals.splice(i, 1); continue; }
-    const spr = petalImgs[p.kind] || petalImgs.canh1;
-    if (!spr.naturalWidth) continue;
+    /* v18: lật 2 mặt — flip đi từ 1 (mặt trước) qua 0 (cạnh) tới -1 (mặt sau);
+       sprite là canvas tự vẽ (petalSpr), mặt sau nhạt hơn mặt trước */
+    const flip = Math.cos(p.ph * 0.7);
+    const sprSet = petalSpr[p.kind] || petalSpr.p1;
+    const spr = flip >= 0 ? sprSet.front : sprSet.back;
     const sz = p.size * 3.1;
-    const szH = sz * spr.naturalHeight / spr.naturalWidth;
+    const szH = sz * spr.height / spr.width;
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rot);
-    ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(p.ph * 0.7)));
+    ctx.scale(0.94 + 0.06 * Math.sin(p.ph * 0.45), Math.sign(flip) * Math.max(0.1, Math.abs(flip)));
     ctx.globalAlpha = [0.55, 0.8, 1][p.layer] * (0.92 - cur.nightF * 0.28) * fade;
     ctx.drawImage(spr, -sz / 2, -szH / 2, sz, szH);
     ctx.restore();
