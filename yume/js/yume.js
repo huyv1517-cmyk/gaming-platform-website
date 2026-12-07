@@ -382,7 +382,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 13;
+const ASSET_V = 14;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -907,9 +907,20 @@ function drawLakeReflect(t) {
 /* Điểm neo nhân vật (v10): mảng CAM PO vẽ tay trên mặt nạ —
    tâm fx 0.086, chân chạm đất ở fy 0.702 */
 const CHARACTER_POS = { fx: 0.086, groundFy: 0.702 };
+/* v14: chiều cao mảng cam theo tỉ lệ chiều cao tranh = 0.702 − 0.559.
+   Nhóm nhân vật phóng KHỚP mảng: chân ở đáy mảng, đỉnh đầu chạm đỉnh mảng */
+const CHAR_H = 0.143;
+/* Điểm cao nhất của cô bé trong drawGirl (đơn vị s, tính lên từ gy),
+   đo từ code thật: cung rim-light quanh đầu — tâm gy − 34.5s, bán kính
+   6.9s, nét 1.1s → 34.5 + 6.9 + 0.55 = 41.95 → tròn lên 42. Các ứng viên
+   khác đều thấp hơn: stroke đuôi ngựa 39.5 + 1.8 = 41.3, đầu arc
+   34.5 + 6.6 = 41.1, dây buộc tóc 39.3 + 1.7 = 41.0. */
+const GIRL_TOP_UNITS = 42;
 function drawGirlAndCat(t) {
   const gx = plateX(CHARACTER_POS.fx), gy = plateY(CHARACTER_POS.groundFy);
-  const s = Math.min(W, H) / 900; /* tỉ lệ nhỏ như ảnh mẫu */
+  /* v14: s suy từ chiều cao mảng — đỉnh đầu (GIRL_TOP_UNITS * s) chạm
+     đúng đỉnh mảng cam, chân chạm đáy mảng. Bóng đổ + mèo dùng chung s */
+  const s = (CHAR_H * PLATE_H * plateScale) / GIRL_TOP_UNITS;
   /* Bóng đổ mềm chung dưới hai nhân vật */
   const sp = sunPos();
   const shOff = (gx - sp.x) * 0.04;
