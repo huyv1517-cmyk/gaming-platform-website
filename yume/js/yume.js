@@ -238,26 +238,15 @@ const spriteStar = (() => {
   g.beginPath(); g.arc(24, 24, 22, 0, 6.29); g.fill();
   return c;
 })();
-/* Sprite cánh hoa anh đào (blossom petal) 3 cỡ theo lớp độ sâu */
-function makePetalSprite(size) {
-  const c = makeSpriteCanvas(size, size), g = c.getContext("2d");
-  const grad = g.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, "#ffe3f0");
-  grad.addColorStop(0.7, "#ffb7cd");
-  grad.addColorStop(1, "#f78fb8");
-  g.fillStyle = grad;
-  g.beginPath();
-  g.ellipse(size / 2, size / 2, size * 0.42, size * 0.27, 0.6, 0, 6.29);
-  g.fill();
-  g.globalCompositeOperation = "destination-out";
-  g.beginPath();
-  g.moveTo(size * 0.78, size * 0.18);
-  g.lineTo(size * 0.98, size * 0.34);
-  g.lineTo(size * 0.72, size * 0.44);
-  g.closePath(); g.fill();
-  return c;
+/* Sprite hoa rơi v16: 4 hình cắt từ ảnh mẫu PO duyệt (2 cánh lẻ + 2 bông).
+   Dùng chuỗi "?v=16" cố định vì khối này nằm TRƯỚC khai báo const ASSET_V
+   (dùng ASSET_V ở đây sẽ lỗi TDZ). */
+const petalImgs = {};
+for (const [key, src] of [["canh1", "assets/petals/canh-1.png?v=16"], ["canh2", "assets/petals/canh-2.png?v=16"], ["bongFront", "assets/petals/bong-front.png?v=16"], ["bongCup", "assets/petals/bong-cup.png?v=16"]]) {
+  const im = new Image();
+  im.src = src;
+  petalImgs[key] = im;
 }
-const spritePetals = [makePetalSprite(20), makePetalSprite(32), makePetalSprite(48)];
 
 const bloomCanvas = makeSpriteCanvas(4, 4);
 const bloomCtx = bloomCanvas.getContext("2d");
@@ -382,7 +371,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 14;
+const ASSET_V = 16;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -590,8 +579,10 @@ function spawnPetalFromCanopy() {
     x = plateX(0.76 + Math.cos(ang) * rad * 0.24);
     y = plateY(0.15 + Math.sin(ang) * rad * 0.15);
   }
+  const rk = Math.random();
+  const kind = rk < 0.44 ? "canh1" : rk < 0.88 ? "canh2" : rk < 0.94 ? "bongFront" : "bongCup";
   petals.push({
-    x, y,
+    x, y, kind,
     vx: -6 + Math.random() * 10, vy: (15 + Math.random() * 20) * (0.55 + layer * 0.4),
     rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2.4,
     size: [5, 8, 12][layer] * (0.8 + Math.random() * 0.45),
@@ -1084,14 +1075,16 @@ function drawPetals() {
       if (fade <= 0) { petals.splice(i, 1); continue; }
     }
     if (p.y > H + 16 || p.x < -24 || p.x > W + 24) { petals.splice(i, 1); continue; }
-    const spr = spritePetals[p.layer];
+    const spr = petalImgs[p.kind] || petalImgs.canh1;
+    if (!spr.naturalWidth) continue;
     const sz = p.size * 3.1;
+    const szH = sz * spr.naturalHeight / spr.naturalWidth;
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rot);
     ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(p.ph * 0.7)));
     ctx.globalAlpha = [0.55, 0.8, 1][p.layer] * (0.92 - cur.nightF * 0.28) * fade;
-    ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz);
+    ctx.drawImage(spr, -sz / 2, -szH / 2, sz, szH);
     ctx.restore();
   }
   ctx.globalAlpha = 1;
