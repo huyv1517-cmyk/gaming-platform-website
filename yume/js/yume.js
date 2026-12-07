@@ -258,12 +258,12 @@ function makeSoftPetal(w2, h2, front) {
     grad.addColorStop(1, "#fff2f7");
   }
   c.fillStyle = grad;
+  /* v19: đầu cánh TRÒN mềm (bỏ khía nhọn theo ý PO) — dáng giọt nước */
   c.beginPath();
-  c.moveTo(cx, h * 0.98);
-  c.bezierCurveTo(cx - w * 0.52, h * 0.72, cx - w * 0.46, h * 0.30, cx - w * 0.16, h * 0.06);
-  c.lineTo(cx, h * 0.16);
-  c.lineTo(cx + w * 0.16, h * 0.06);
-  c.bezierCurveTo(cx + w * 0.46, h * 0.30, cx + w * 0.52, h * 0.72, cx, h * 0.98);
+  c.moveTo(cx, h * 0.97);
+  c.bezierCurveTo(cx - w * 0.55, h * 0.78, cx - w * 0.52, h * 0.42, cx - w * 0.34, h * 0.18);
+  c.bezierCurveTo(cx - w * 0.22, h * 0.01, cx + w * 0.22, h * 0.01, cx + w * 0.34, h * 0.18);
+  c.bezierCurveTo(cx + w * 0.52, h * 0.42, cx + w * 0.55, h * 0.78, cx, h * 0.97);
   c.fill();
   /* nếp gấp giữa cánh: vệt tối mềm chạy dọc (mặt trước rõ hơn) */
   const fold = c.createLinearGradient(cx - w * 0.10, 0, cx + w * 0.10, 0);
@@ -403,7 +403,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 18;
+const ASSET_V = 19;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
