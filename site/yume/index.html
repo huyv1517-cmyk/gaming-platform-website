@@ -57,6 +57,50 @@
 
 </div>
 
+<!-- Toast thông báo của Focus app (hết giờ, preset, sleep timer...) -->
+<div id="focusToast" role="status" aria-live="polite"></div>
+
+<!-- Panel YUME Focus: mixer 10 kênh kiểu Defonic, preset, hẹn giờ.
+     Nội dung thẻ kênh + preset do js/mixer.js tự dựng vào 2 container. -->
+<section id="mixerPanel" aria-label="YUME Focus — sound mixer">
+  <div class="mixer-head">
+    <span class="mixer-title">YUME <em>Focus</em></span>
+    <div class="master-ctrl">
+      <button type="button" id="masterPlayBtn" class="master-btn">▶ Play</button>
+      <label class="master-vol-label">Master
+        <input type="range" id="masterVol" min="0" max="100" value="90" aria-label="Master volume">
+      </label>
+      <label class="sleep-label">Sleep
+        <select id="sleepTimer" aria-label="Sleep timer">
+          <option value="0">Off</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+        </select>
+      </label>
+      <button type="button" id="saveMixBtn" class="mix-save-btn">Lưu mix</button>
+      <button type="button" id="mixerCollapse" class="mixer-collapse" aria-expanded="true" title="Thu gọn panel">⌄</button>
+    </div>
+  </div>
+  <span id="mixBadge" class="mix-badge" hidden></span>
+  <div class="mixer-body">
+    <div id="presetRow" class="preset-row" role="group" aria-label="Mood presets"></div>
+    <div id="channelGrid" class="channel-grid"></div>
+    <!-- Đồng hồ Pomodoro: chọn 25/5, 50/10 hoặc tự nhập số phút tập trung -->
+    <div id="focusTimer" class="focus-timer">
+      <span class="ft-label">🍅 Pomodoro</span>
+      <span id="ftPhase" class="ft-phase">Focus</span>
+      <span id="ftDisplay" class="ft-display">25:00</span>
+      <button type="button" class="ft-mode active" data-pomo="25/5">25/5</button>
+      <button type="button" class="ft-mode" data-pomo="50/10">50/10</button>
+      <input type="number" id="ftCustom" min="1" max="240" placeholder="phút" aria-label="Số phút tập trung tuỳ chọn">
+      <button type="button" id="ftStart" class="ft-btn">Start</button>
+      <button type="button" id="ftReset" class="ft-btn">Reset</button>
+    </div>
+  </div>
+</section>
+
 <script src="js/yume.js"></script>
+<script src="js/mixer.js"></script>
 </body>
 </html>
