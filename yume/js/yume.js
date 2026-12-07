@@ -373,7 +373,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 10;
+const ASSET_V = 11;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -766,12 +766,17 @@ function drawFog(t, dt) {
 }
 
 /* ============================================================
-   GỢN + LẤP LÁNH MẶT HỒ (drawLakeReflect) — lớp code chồng
+   GỢN + LOANG SÁNG MẶT HỒ (drawLakeReflect) — lớp code chồng
    lên mặt nước của plate:
-   - Shimmer: các vệt sáng ngang ngắn nhấp nháy quanh cột sáng
-     của mặt trời / mặt trăng (vị trí theo sunPos), cột loe dần
-     khi xuống sâu — gợi phản chiếu (reflect) lấp loáng mà
-     không cần vẽ lại cả mặt hồ.
+   - Loang gương mềm (kiểu B, PO chốt 2026-12-07): các vệt sáng
+     ngang DÀI, mềm, nhấp nháy chậm quanh cột sáng của mặt trời /
+     mặt trăng (vị trí theo sunPos), cột loe dần khi xuống sâu —
+     như ánh sáng in hẳn xuống mặt nước. Mỗi vệt phai trong suốt
+     ở 2 đầu (gradient), vẽ 2 lớp quầng + lõi cho mềm.
+   - Cổng MẶT NẠ: chỉ vẽ vệt khi cả 5 điểm dọc vệt đều nằm trong
+     vùng Hồ (RG_LAKE) của mặt nạ PO vẽ — vệt không bao giờ loang
+     lên cỏ/bờ như bản cũ rải theo dải chữ nhật. Mặt nạ chưa nạp
+     (regionAt = -1) thì không vẽ vệt nào.
    - Ripples: gợn elip của click hồ / hoa đáp nước / mưa rơi
      (trạng thái cập nhật ở update()).
    ============================================================ */
@@ -779,12 +784,12 @@ const lakeGlints = [];
 for (let i = 0; i < 30; i++) {
   lakeGlints.push({
     off: Math.random() - 0.5, fy: 0.565 + Math.random() * 0.18,
-    w: 8 + Math.random() * 30, p: Math.random() * 6.28, sp: 1 + Math.random() * 2
+    w: 40 + Math.random() * 130, p: Math.random() * 6.28, sp: 0.3 + Math.random() * 0.5
   });
 }
 function drawLakeReflect(t) {
   const sp = sunPos();
-  const glintBase = 0.10 + cur.sunsetF * 0.10 + cur.moonF * 0.06;
+  const glintBase = 0.08 + cur.sunsetF * 0.08 + cur.moonF * 0.05;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   for (const g of lakeGlints) {
@@ -793,11 +798,34 @@ function drawLakeReflect(t) {
     const spread = (0.25 + (g.fy - LAKE_FY0) * 2.4) * W * 0.16;
     const x = sp.x + g.off * 2 * spread;
     const y = plateY(g.fy);
-    ctx.strokeStyle = css(cur.sun, glintBase * (tw - 0.35) / 0.65);
-    ctx.lineWidth = 1.4;
+    const wPx = g.w * (W / 1920);
+    const fyR = plateFY(y);
+    /* Cổng mặt nạ: lấy mẫu 5 điểm dọc vệt, trượt 1 điểm là bỏ */
+    if (regionAt(plateFX(x - wPx / 2), fyR) !== RG_LAKE) continue;
+    if (regionAt(plateFX(x - wPx / 4), fyR) !== RG_LAKE) continue;
+    if (regionAt(plateFX(x), fyR) !== RG_LAKE) continue;
+    if (regionAt(plateFX(x + wPx / 4), fyR) !== RG_LAKE) continue;
+    if (regionAt(plateFX(x + wPx / 2), fyR) !== RG_LAKE) continue;
+    const a = glintBase * (tw - 0.35) / 0.65;
+    /* Gradient phai 2 đầu: trong suốt → màu nắng ở giữa → trong suốt */
+    const grad = ctx.createLinearGradient(x - wPx / 2, y, x + wPx / 2, y);
+    grad.addColorStop(0, css(cur.sun, 0));
+    grad.addColorStop(0.5, css(cur.sun, 1));
+    grad.addColorStop(1, css(cur.sun, 0));
+    ctx.strokeStyle = grad;
+    /* Lớp dưới: quầng mềm, alpha thấp */
+    ctx.globalAlpha = a * 0.30;
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(x - g.w / 2, y);
-    ctx.lineTo(x + g.w / 2, y);
+    ctx.moveTo(x - wPx / 2, y);
+    ctx.lineTo(x + wPx / 2, y);
+    ctx.stroke();
+    /* Lớp trên: lõi sáng hơn, vẫn êm */
+    ctx.globalAlpha = a * 0.85;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - wPx / 2, y);
+    ctx.lineTo(x + wPx / 2, y);
     ctx.stroke();
   }
   ctx.restore();
