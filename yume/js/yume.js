@@ -336,6 +336,12 @@ function plateLayout() {
    khung hình, thay vì đoán theo % màn hình. */
 function plateX(fx) { return plateDX + fx * PLATE_W * plateScale; }
 function plateY(fy) { return plateDY + fy * PLATE_H * plateScale; }
+/* Hàm NGƯỢC của plateX/plateY: điểm canvas (px) → toạ độ tỉ lệ
+   tranh (0..1). Cần vì plate được cover-fit (PLATE_ANCHOR_Y) nên
+   tỉ lệ canvas KHÁC tỉ lệ plate ở trục y — không được lấy thẳng
+   y/H làm fy. Mọi kiểm tra vùng (inLake...) đều đi qua đây. */
+function plateFX(px) { return (px - plateDX) / (PLATE_W * plateScale); }
+function plateFY(py) { return (py - plateDY) / (PLATE_H * plateScale); }
 
 /* Trạng thái crossfade giữa 2 plate khi đổi thời khắc */
 let platePhase = currentPhaseName();
@@ -377,11 +383,34 @@ function drawPlate(t) {
 /* ---------- Hình học cảnh theo PLATE ----------
    Vùng hồ trong tranh: fy 0.55 (mặt nước bắt đầu dưới dãy núi
    xa) → 0.76 (bờ cỏ gần). horizonY/lakeBotY nay quy từ toạ độ
-   tranh qua plateY() nên click hồ, hoa đáp nước, gợn sóng...
-   luôn khớp mặt nước thật trong tranh. */
+   tranh qua plateY() nên click hồ, gợn sóng... luôn khớp mặt
+   nước thật trong tranh. (v7: vùng nước mở chính xác nằm ở khối
+   inLake bên dưới — LAKE_FY0/LAKE_FY1 chỉ còn cho chân trời/vệt
+   sáng; hoa không còn "đáp nước" nữa.) */
 const LAKE_FY0 = 0.55, LAKE_FY1 = 0.76;
 const horizonY = () => plateY(LAKE_FY0);
 const lakeBotY = () => plateY(LAKE_FY1);
+
+/* ---------- VÙNG ĐO TỪ TRANH PLATE (v7, PO chốt 2026-12-07) ----------
+   Số đo trực tiếp trên plate (tỉ lệ 0..1): chân trời ~0.47; nước
+   MỞ chỉ ở fx 0.02–0.68, fy 0.52–0.74 — phía phải bị THÂN CÂY +
+   dải phản chiếu của cây chiếm (fx 0.80–0.85, bờ phải fx>=0.85 là
+   gò rễ/cỏ); giữa khung có LƯỠI CỎ nhô xuống tới fy 0.70 trong
+   dải fx 0.38–0.56; cỏ tiền cảnh phủ từ fy 0.80 khắp khung; trời
+   thoáng ở fy < 0.44. Các hằng dưới là nguồn sự thật duy nhất cho
+   vùng của mọi hiệu ứng chồng. */
+const LAKE_FX_MAX = 0.68;
+const SURFACE_FADE_Y = 0.78;
+const TWINKLE_MAX_Y = 0.44;
+/* Cổng vùng nước mở: (fx, fy) theo tỉ lệ tranh có nằm trên mặt
+   nước thật không? Biên phải dừng ở LAKE_FX_MAX nên tự loại thân
+   cây (0.80–0.85) + bờ phải; lưỡi cỏ giữa khung: trong dải fx
+   0.38–0.56 chỉ fy <= 0.68 mới là nước. */
+function inLake(fx, fy) {
+  if (fx < 0.02 || fx > LAKE_FX_MAX || fy < 0.52 || fy > 0.74) return false;
+  if (fx >= 0.38 && fx <= 0.56 && fy > 0.68) return false;
+  return true;
+}
 function sunPos() {
   /* Quỹ đạo dịch trái + THẤP xuống thêm (QA mắt lần 2): lúc
      sunset mặt trời cũ ở (0.72W, 0.40H) bị sườn núi xa (đường
@@ -405,7 +434,8 @@ if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D
 /* ---------- Cánh hoa anh đào: 3 lớp độ sâu ----------
    Hoa CHỈ sinh ra từ vùng TÁN CÂY trong plate (spawnPetalFromCanopy)
    — tán hoa của tranh phủ góc phải-trên; hoa bay theo gió tự
-   nhiên windNow, đáp mặt hồ thì nổi trôi. */
+   nhiên windNow. v7 (PO chốt phương án a): hoa KHÔNG đáp/nổi ở
+   đâu cả — rơi qua dải bờ SURFACE_FADE_Y thì tan dần rồi biến mất. */
 const MAX_PETALS = 90;
 const PETAL_CAP = REDUCED ? 30 : MAX_PETALS;
 const petals = [];
@@ -422,9 +452,7 @@ function spawnPetalFromCanopy() {
     vx: -6 + Math.random() * 10, vy: (15 + Math.random() * 20) * (0.55 + layer * 0.4),
     rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2.4,
     size: [5, 8, 12][layer] * (0.8 + Math.random() * 0.45),
-    layer, ph: Math.random() * 6.28,
-    state: "fall", floatT: 0,
-    floatY: 0, floatLife: 0
+    layer, ph: Math.random() * 6.28
   });
 }
 /* Rải sẵn 40 cánh đang bay giữa cảnh lúc tải trang (vẫn là hoa
@@ -439,6 +467,7 @@ for (let i = 0; i < 40; i++) {
 const MAX_FIREFLIES = 60;
 const fireflies = [];
 for (let i = 0; i < MAX_FIREFLIES; i++) {
+  /* Đom đóm bay tự do khắp cảnh — PO chốt KHÔNG giới hạn vùng */
   fireflies.push({ x: Math.random(), y: 0.55 + Math.random() * 0.4, ph: Math.random() * 6.28, sp: 0.3 + Math.random() * 0.7 });
 }
 
@@ -452,6 +481,10 @@ function spawnShooting(x, y) {
 /* ---------- Gợn sóng trên hồ ---------- */
 const ripples = [];
 function addRipple(x, y, maxR, a) {
+  /* v7: MỌI gợn đều qua cổng inLake — điểm nhận vào là toạ độ
+     canvas (px), quy ngược về tỉ lệ tranh bằng plateFX/plateFY
+     rồi mới kiểm tra; ngoài vùng nước mở thì không sinh gợn. */
+  if (!inLake(plateFX(x), plateFY(y))) return;
   ripples.push({ x, y, r: 4, maxR: maxR || 90, a: a || 0.75 });
 }
 
@@ -493,6 +526,10 @@ for (let i = 0; i < 190; i++) {
     fx = Math.random() * 0.62;
     fy = Math.random() * 0.5;
   }
+  /* v7: sao nhấp nháy CHỈ ở vùng trời — sao nào (kể cả sao bám
+     dải ngân hà) tính ra có fy vượt TWINKLE_MAX_Y thì rải lại
+     ngẫu nhiên trong vùng trời, không sao nào nằm dưới 0.44 */
+  if (fy > TWINKLE_MAX_Y) fy = TWINKLE_MAX_Y * Math.random();
   twinkleStars.push({
     fx, fy: Math.max(0.005, fy),
     r: 0.6 + Math.random() * 1.1, p: Math.random() * 6.28,
@@ -608,7 +645,9 @@ function drawLakeReflect(t) {
 }
 
 function drawGirlAndCat(t) {
-  const gx = plateX(0.16), gy = plateY(0.70);
+  /* v7: chân ở fy 0.815 — đứng trên CỎ bờ hồ theo số đo plate
+     (bản cũ 0.70 là đang đứng giữa mặt nước) */
+  const gx = plateX(0.16), gy = plateY(0.815);
   const s = Math.min(W, H) / 900; /* tỉ lệ nhỏ như ảnh mẫu */
   /* Bóng đổ mềm chung dưới hai nhân vật */
   const sp = sunPos();
@@ -748,42 +787,33 @@ function drawPetals(dt, t) {
   if (petals.length < petalCapNow && Math.random() < dt * 6 * qDensity()) {
     spawnPetalFromCanopy(); /* v5: hoa CHỈ rời từ tán cây */
   }
-  const y0 = horizonY(), y1 = lakeBotY();
   for (let i = petals.length - 1; i >= 0; i--) {
     const p = petals[i];
     p.ph += dt * 2;
-    if (p.state === "fall") {
-      /* Gió tự nhiên thổi từ phía cây (phải) ra hồ (trái):
-         cánh hoa bị đẩy về -x mạnh/yếu theo windNow qua windX */
-      p.x += (p.vx - windX * 0.45 + Math.sin(p.ph) * 9) * dt;
-      p.y += p.vy * dt;
-      p.rot += p.vr * dt;
-      /* Hoa chạm mặt hồ → chuyển sang nổi trôi + gợn tí hon */
-      if (p.y > y0 + 6 && p.y < y1 && Math.random() < 0.5) {
-        p.state = "float";
-        p.floatY = p.y;
-        p.floatLife = 7;
-        addRipple(p.x, p.y, 15, 0.3);
-      }
-    } else {
-      p.floatLife -= dt;
-      p.x += (3.2 + windX * 0.14 + Math.sin(p.ph) * 2) * dt;
-      p.y = p.floatY + Math.sin(p.ph * 0.8) * 0.8;
-      if (p.floatLife <= 0) { petals.splice(i, 1); continue; }
+    /* Gió tự nhiên thổi từ phía cây (phải) ra hồ (trái):
+       cánh hoa bị đẩy về -x mạnh/yếu theo windNow qua windX.
+       Hoa rơi LIÊN TỤC một trạng thái duy nhất (v7 bỏ hẳn nổi
+       trên mặt hồ). */
+    p.x += (p.vx - windX * 0.45 + Math.sin(p.ph) * 9) * dt;
+    p.y += p.vy * dt;
+    p.rot += p.vr * dt;
+    /* Tan dần ở dải bờ: fy theo TRANH (qua plateFY) vượt
+       SURFACE_FADE_Y thì alpha giảm tuyến tính về 0 trong khoảng
+       fy 0.78→0.84, hết dải thì loại — không nằm lại ở đâu cả. */
+    const pfy = plateFY(p.y);
+    let fade = 1;
+    if (pfy > SURFACE_FADE_Y) {
+      fade = Math.max(0, 1 - (pfy - SURFACE_FADE_Y) / 0.06);
+      if (fade <= 0) { petals.splice(i, 1); continue; }
     }
     if (p.y > H + 16 || p.x < -24 || p.x > W + 24) { petals.splice(i, 1); continue; }
     const spr = spritePetals[p.layer];
     const sz = p.size * 3.1;
     ctx.save();
     ctx.translate(p.x, p.y);
-    if (p.state === "float") {
-      ctx.scale(1, 0.45);
-      ctx.globalAlpha = Math.min(1, p.floatLife / 2) * (0.85 - cur.nightF * 0.25);
-    } else {
-      ctx.rotate(p.rot);
-      ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(p.ph * 0.7)));
-      ctx.globalAlpha = [0.55, 0.8, 1][p.layer] * (0.92 - cur.nightF * 0.28);
-    }
+    ctx.rotate(p.rot);
+    ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(p.ph * 0.7)));
+    ctx.globalAlpha = [0.55, 0.8, 1][p.layer] * (0.92 - cur.nightF * 0.28) * fade;
     ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz);
     ctx.restore();
   }
@@ -894,13 +924,18 @@ function update(dt, t) {
     else r.a -= dt * 0.1;
     if (r.a <= 0) ripples.splice(i, 1);
   }
-  /* Mưa đang bật: giọt đáp mặt hồ của plate → gợn nhỏ ngẫu nhiên */
+  /* Mưa đang bật: giọt đáp mặt hồ → gợn nhỏ. v7: lấy mẫu thẳng
+     theo TỈ LỆ TRANH trong hộp nước mở rồi chỉ nhận điểm qua được
+     inLake (tự tránh lưỡi cỏ giữa khung), xong mới đổi sang px. */
   if (rainOn && Math.random() < dt * 9) {
-    addRipple(
-      W * (0.04 + Math.random() * 0.85),
-      horizonY() + Math.random() * (lakeBotY() - horizonY()),
-      24 + Math.random() * 14, 0.32
-    );
+    for (let thu = 0; thu < 6; thu++) {
+      const fx = 0.02 + Math.random() * (LAKE_FX_MAX - 0.02);
+      const fy = 0.52 + Math.random() * (0.74 - 0.52);
+      if (inLake(fx, fy)) {
+        addRipple(plateX(fx), plateY(fy), 24 + Math.random() * 14, 0.32);
+        break;
+      }
+    }
   }
   if (cur.nightF > 0.55 && !REDUCED && Math.random() < dt / 8 && shootingStars.length < 2) {
     spawnShooting(W * (0.25 + Math.random() * 0.6), H * (0.05 + Math.random() * 0.18));
@@ -976,8 +1011,8 @@ startLoop();
 
 /* ============================================================
    TƯƠNG TÁC (v6): click hồ (gợn sóng + nốt pentatonic) và
-   click trời (sao băng). Vùng hồ lấy theo plate qua
-   horizonY()/lakeBotY(). Thị sai theo chuột không còn áp dụng
+   click trời (sao băng). Vùng hồ từ v7 lấy theo đa giác nước mở
+   inLake() trên toạ độ tranh (plateFX/plateFY). Thị sai theo chuột không còn áp dụng
    cho cảnh (nền là tranh tĩnh) — pointermove chỉ cập nhật
    mouse.x/y cho tương thích.
    ĐÃ BỎ từ v5: gió theo rê chuột (gió nay là windNow tự
@@ -988,7 +1023,10 @@ canvas.addEventListener("pointermove", (e) => {
 });
 canvas.addEventListener("pointerdown", (e) => {
   mouse.x = e.clientX; mouse.y = e.clientY;
-  if (e.clientY > horizonY() && e.clientY < lakeBotY()) {
+  /* v7: điểm click (px) quy ngược về tỉ lệ tranh rồi qua inLake —
+     chỉ click đúng vùng nước mở (không dính thân cây/lưỡi cỏ/bờ)
+     mới có gợn + nốt pentatonic. */
+  if (inLake(plateFX(e.clientX), plateFY(e.clientY))) {
     addRipple(e.clientX, e.clientY, 90, 0.75);
     playPentatonic();
     return;
