@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>YUME ゆめ — a small dream world</title>
+<meta name="description" content="YUME ゆめ — a dreamy anime world drawn entirely with code. Drift through dawn, day, sunset and night.">
+<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/responsive.css?v=6">
+</head>
+<body>
+
+<!-- Màn hình chờ mở đầu: pastel, chữ YUME hiện dần rồi tan -->
+<div id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <p class="loader-title">YUME</p>
+    <p class="loader-sub">ゆめ · a small dream world</p>
+  </div>
+</div>
+
+<!-- Canvas vẽ toàn bộ cảnh: trời, núi, hồ, cây anh đào... -->
+<canvas id="skyCanvas"></canvas>
+
+<!-- Lớp phủ điện ảnh: tối nhẹ 4 góc + hạt nhiễu phim -->
+<div id="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- Lớp giao diện phủ lên trên cảnh -->
+<div class="ui">
+
+  <header class="ui-top">
+    <div class="logo">YUME <span class="logo-jp">ゆめ</span></div>
+
+    <!-- 3 công tắc âm thanh: nhạc lofi / âm môi trường / mưa -->
+    <div class="sound-group" role="group" aria-label="Sound toggles">
+      <button type="button" class="sound-btn" data-sound="music" aria-pressed="false">Music</button>
+      <button type="button" class="sound-btn" data-sound="ambience" aria-pressed="false">Ambience</button>
+      <button type="button" class="sound-btn" data-sound="rain" aria-pressed="false">Rain</button>
+    </div>
+  </header>
+
+  <!-- Câu chữ mơ màng giữa cảnh, tự đổi mỗi 14 giây -->
+  <p id="quoteEl" class="quote">the sky is dreaming with you</p>
+
+  <footer class="ui-bottom">
+    <p class="hint">click the lake · drag the clouds · make a wish on the sky</p>
+
+    <!-- Chọn thời khắc: bình minh / ngày / hoàng hôn / đêm / tự động theo giờ máy -->
+    <nav class="time-pills" aria-label="Time of day">
+      <button type="button" class="pill" data-time="dawn">Dawn</button>
+      <button type="button" class="pill" data-time="day">Day</button>
+      <button type="button" class="pill" data-time="sunset">Sunset</button>
+      <button type="button" class="pill" data-time="night">Night</button>
+      <button type="button" class="pill active" data-time="auto">Auto</button>
+    </nav>
+  </footer>
+
+</div>
+
+<!-- Toast thông báo của Focus app (hết giờ, preset, sleep timer...) -->
+<div id="focusToast" role="status" aria-live="polite"></div>
+
+<!-- Panel YUME Focus: mixer 10 kênh kiểu Defonic, preset, hẹn giờ.
+     Nội dung thẻ kênh + preset do js/mixer.js tự dựng vào 2 container. -->
+<section id="mixerPanel" aria-label="YUME Focus — sound mixer">
+  <div class="mixer-head">
+    <span class="mixer-title">YUME <em>Focus</em></span>
+    <div class="master-ctrl">
+      <button type="button" id="masterPlayBtn" class="master-btn">▶ Play</button>
+      <label class="master-vol-label">Master
+        <input type="range" id="masterVol" min="0" max="100" value="90" aria-label="Master volume">
+      </label>
+      <label class="sleep-label">Sleep
+        <select id="sleepTimer" aria-label="Sleep timer">
+          <option value="0">Off</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+        </select>
+      </label>
+      <button type="button" id="saveMixBtn" class="mix-save-btn">Lưu mix</button>
+      <button type="button" id="mixerCollapse" class="mixer-collapse" aria-expanded="true" title="Thu gọn panel">⌄</button>
+    </div>
+  </div>
+  <span id="mixBadge" class="mix-badge" hidden></span>
+  <div class="mixer-body">
+    <div id="presetRow" class="preset-row" role="group" aria-label="Mood presets"></div>
+    <div id="channelGrid" class="channel-grid"></div>
+    <!-- Đồng hồ Pomodoro: chọn 25/5, 50/10 hoặc tự nhập số phút tập trung -->
+    <div id="focusTimer" class="focus-timer">
+      <span class="ft-label">🍅 Pomodoro</span>
+      <span id="ftPhase" class="ft-phase">Focus</span>
+      <span id="ftDisplay" class="ft-display">25:00</span>
+      <button type="button" class="ft-mode active" data-pomo="25/5">25/5</button>
+      <button type="button" class="ft-mode" data-pomo="50/10">50/10</button>
+      <input type="number" id="ftCustom" min="1" max="240" placeholder="phút" aria-label="Số phút tập trung tuỳ chọn">
+      <button type="button" id="ftStart" class="ft-btn">Start</button>
+      <button type="button" id="ftReset" class="ft-btn">Reset</button>
+    </div>
+  </div>
+</section>
+
+<script src="js/yume.js?v=6"></script>
+<script src="js/mixer.js?v=6"></script>
+</body>
+</html>
