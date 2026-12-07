@@ -373,7 +373,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 11;
+const ASSET_V = 12;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -606,12 +606,15 @@ function addRipple(x, y, maxR, a) {
    nhiên trong khung tranh, chỉ nhận điểm thuộc vùng Hồ của
    mặt nạ (thử tối đa 12 lần cho mỗi nhịp sinh gợn). */
 function spawnRipples(dt) {
-  if (!rainOn || Math.random() >= dt * 9) return;
-  for (let thu = 0; thu < 12; thu++) {
-    const fx = Math.random(), fy = 0.35 + Math.random() * 0.55;
-    if (regionAt(fx, fy) === RG_LAKE) {
-      addRipple(plateX(fx), plateY(fy), 24 + Math.random() * 14, 0.32);
-      break;
+  if (!rainOn || Math.random() >= dt * 26) return;
+  /* v12: mỗi nhịp sinh 2 gợn ở 2 điểm hồ độc lập, cỡ nhỏ như đom đóm */
+  for (let gon = 0; gon < 2; gon++) {
+    for (let thu = 0; thu < 12; thu++) {
+      const fx = Math.random(), fy = 0.35 + Math.random() * 0.55;
+      if (regionAt(fx, fy) === RG_LAKE) {
+        addRipple(plateX(fx), plateY(fy), 7 + Math.random() * 5, 0.32);
+        break;
+      }
     }
   }
 }
@@ -798,7 +801,10 @@ function drawLakeReflect(t) {
     const spread = (0.25 + (g.fy - LAKE_FY0) * 2.4) * W * 0.16;
     const x = sp.x + g.off * 2 * spread;
     const y = plateY(g.fy);
-    const wPx = g.w * (W / 1920);
+    /* Phối cảnh (v12): vệt càng xa (fy nhỏ, về phía núi) càng nhỏ và mờ,
+       càng gần bờ (fy lớn) càng to — nội suy persp 0.3 → 1.0 theo fy */
+    const persp = Math.min(1, Math.max(0.3, 0.3 + (g.fy - 0.545) / (0.75 - 0.545) * 0.7));
+    const wPx = g.w * (W / 1920) * persp;
     const fyR = plateFY(y);
     /* Cổng mặt nạ: lấy mẫu 5 điểm dọc vệt, trượt 1 điểm là bỏ */
     if (regionAt(plateFX(x - wPx / 2), fyR) !== RG_LAKE) continue;
@@ -806,7 +812,8 @@ function drawLakeReflect(t) {
     if (regionAt(plateFX(x), fyR) !== RG_LAKE) continue;
     if (regionAt(plateFX(x + wPx / 4), fyR) !== RG_LAKE) continue;
     if (regionAt(plateFX(x + wPx / 2), fyR) !== RG_LAKE) continue;
-    const a = glintBase * (tw - 0.35) / 0.65;
+    /* Vệt xa mờ hơn một chút theo persp */
+    const a = glintBase * (tw - 0.35) / 0.65 * (0.55 + 0.45 * persp);
     /* Gradient phai 2 đầu: trong suốt → màu nắng ở giữa → trong suốt */
     const grad = ctx.createLinearGradient(x - wPx / 2, y, x + wPx / 2, y);
     grad.addColorStop(0, css(cur.sun, 0));
@@ -815,14 +822,14 @@ function drawLakeReflect(t) {
     ctx.strokeStyle = grad;
     /* Lớp dưới: quầng mềm, alpha thấp */
     ctx.globalAlpha = a * 0.30;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 5 * persp;
     ctx.beginPath();
     ctx.moveTo(x - wPx / 2, y);
     ctx.lineTo(x + wPx / 2, y);
     ctx.stroke();
     /* Lớp trên: lõi sáng hơn, vẫn êm */
     ctx.globalAlpha = a * 0.85;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * persp;
     ctx.beginPath();
     ctx.moveTo(x - wPx / 2, y);
     ctx.lineTo(x + wPx / 2, y);
