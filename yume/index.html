@@ -7,6 +7,20 @@
 <meta name="description" content="YUME ゆめ — a dreamy anime world drawn entirely with code. Drift through dawn, day, sunset and night.">
 <link rel="stylesheet" href="css/style.css?v=9">
 <link rel="stylesheet" href="css/responsive.css?v=9">
+<style>
+  /* v20: lớp cánh hoa WebGL2 (SakuraGPU) — nằm trên canvas cảnh
+     nhưng dưới vignette (z 5), grain (6) và UI (10); filter do
+     yume.js điều khiển để ánh sáng hoa khớp pha ngày/đêm */
+  #petalsGL {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    transition: filter 1.6s linear;
+  }
+</style>
 </head>
 <body>
 
@@ -20,6 +34,9 @@
 
 <!-- Canvas vẽ toàn bộ cảnh: trời, núi, hồ, cây anh đào... -->
 <canvas id="skyCanvas"></canvas>
+
+<!-- Lớp cánh hoa WebGL2 (SakuraGPU): GPU instancing, vẽ bởi js/sakura-gl.js -->
+<canvas id="petalsGL" aria-hidden="true"></canvas>
 
 <!-- Lớp phủ điện ảnh: tối nhẹ 4 góc + hạt nhiễu phim -->
 <div id="vignette" aria-hidden="true"></div>
@@ -100,7 +117,8 @@
   </div>
 </section>
 
-<script src="js/yume.js?v=19"></script>
+<script src="js/sakura-gl.js?v=20"></script>
+<script src="js/yume.js?v=20"></script>
 <script src="js/mixer.js?v=14"></script>
 </body>
 </html>
