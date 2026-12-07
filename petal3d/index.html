@@ -54,7 +54,7 @@ function petalGeometry() {
   s.bezierCurveTo(0.12, 0.575, 0.215, 0.48, 0.225, 0.36);
   s.bezierCurveTo(0.235, 0.22, 0.10, 0.06, 0, 0);
   const g = new THREE.ExtrudeGeometry(s, {
-    depth: 0.03, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013,
+    depth: 0.045, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.018,
     bevelSegments: 3, curveSegments: 24, steps: 6
   });
   g.translate(0, -0.31, -0.015);
@@ -86,7 +86,7 @@ const geo = petalGeometry();
 const petals = [];
 for (let i = 0; i < 26; i++) {
   const m = new THREE.Mesh(geo, petalMat);
-  m.scale.setScalar(0.8 + Math.random() * 0.95);
+  m.scale.setScalar(1.15 + Math.random() * 1.1);
   scene.add(m);
   petals.push({
     m, x: 2.5 + Math.random() * 7, y: -6 + Math.random() * 12,
