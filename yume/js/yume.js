@@ -346,12 +346,12 @@ function treeReady(name) {
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
-    img.src = PLATES[name];
+    img.src = PLATES[name] + "?v=" + ASSET_V;
     plateImgs[name] = img;
   }
   if (TREES[name] && !treeImgs[name]) {
     const tImg = new Image();
-    tImg.src = TREES[name];
+    tImg.src = TREES[name] + "?v=" + ASSET_V;
     treeImgs[name] = tImg;
   }
 }
@@ -382,7 +382,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 30;
+const ASSET_V = 31;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
