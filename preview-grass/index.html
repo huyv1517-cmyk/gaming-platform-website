@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>YUME — Preview cỏ v5 (phương án B, bố cục màn rộng)</title>
+<title>YUME — Preview cỏ v6 (asset vẽ riêng, giấu gốc)</title>
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b1020; font-family: system-ui, sans-serif; }
   #stage { position:absolute; inset:0; overflow:hidden; }
@@ -33,7 +33,6 @@
 <div id="stage">
   <img id="plate" alt="">
   <canvas id="gl"></canvas>
-  <canvas id="gl2"></canvas>
 </div>
 
 <div id="panel">
@@ -43,7 +42,7 @@
   <div class="row"><span class="lbl">Tiếp xúc dưới cô gái</span><br>
     <button data-contact="a">A · bóng tách điểm tì</button><button data-contact="off">Tắt</button>
   </div>
-  <div class="row"><span class="lbl">Cỏ tiền cảnh (B)</span><br>
+  <div class="row"><span class="lbl">Cỏ tiền cảnh (asset vẽ riêng)</span><br>
     <label><input type="checkbox" id="lyFg" checked> Bật lớp cỏ B</label>
   </div>
   <div class="row"><span class="lbl">Gió</span><br>
@@ -65,12 +64,10 @@
 const PLATE_W = 1920, PLATE_H = 1280, ANCHOR_Y = 0.35;
 const CHAR_PLATE = { x: 232, y: 872 }, CHAR_SCALE = 0.225, ANCHOR = { x: 512, y: 880 };
 const HAIR_REG = { x: 296, y: 258, w: 264, h: 504 }, HAIR_PIN_BOT = 400, HAIR_TIP = 742, HAIR_MAX = 100;
-const STATIC_RECT = { x: 0, y: 800, w: 1920, h: 480 };
-const TALL_RECT  = { x: 1705, y: 820, w: 306, h: 239 };   /* mảnh lá dài phải, gốc nâng vào bờ còn thấy ở màn 1911x942 */
-const PLUME1_RECT = { x: 1748, y: 800, w: 147, h: 211 };
-const PLUME2_RECT = { x: 1852, y: 880, w: 96, h: 137 };   /* lật ngang */
-const BLADEA_RECT = { x: 120, y: 800, w: 136, h: 273 };   /* lá đơn trái, vươn qua dòng hướng dẫn */
-const BLADEB_RECT = { x: 305, y: 828, w: 109, h: 249 };
+const BLADES_RECT = { x: 1467, y: 770, w: 593, h: 380 };  /* lá dài phải, gốc (1760,1150) — chìm dưới mép nhìn */
+const PLUME_RECT  = { x: 1702, y: 800, w: 267, h: 340 };  /* bông phải, gốc (1835,1140) */
+const LEFT1_RECT  = { x: 45,  y: 951, w: 300, h: 144 };   /* cụm trái 1, gốc (150,1095) */
+const LEFT2_RECT  = { x: 292, y: 907, w: 280, h: 203 };   /* cụm trái 2, gốc (430,1110) */
 const PHASE_FILTER = {
   dawn:   "brightness(1.000) saturate(1.000) hue-rotate(-2deg)",
   day:    "brightness(1.050) saturate(1.020) hue-rotate(0deg)",
@@ -121,7 +118,7 @@ function stepWind(dt, t) {
 const plateImg = document.getElementById("plate");
 const stage = document.getElementById("stage");
 let VW = 0, VH = 0, pScale = 1, pDX = 0, pDY = 0;
-const canvases = [document.getElementById("gl"), document.getElementById("gl2")];
+const canvases = [document.getElementById("gl")];
 function layout() {
   VW = innerWidth; VH = innerHeight;
   for (const c of canvases) { c.width = VW; c.height = VH; }
@@ -138,7 +135,7 @@ function plateToScreen(px, py) { return [pDX + px * pScale, pDY + py * pScale]; 
 function frameToPlate(fx, fy) { return [CHAR_PLATE.x + (fx - ANCHOR.x) * CHAR_SCALE, CHAR_PLATE.y + (fy - ANCHOR.y) * CHAR_SCALE]; }
 function applyView() {
   if (state.view === "full") { stage.style.transform = ""; return; }
-  const target = state.view === "girl" ? [232, 800] : [1785, 1120];
+  const target = state.view === "girl" ? [232, 800] : [1760, 980];
   const [sx, sy] = plateToScreen(target[0], target[1]);
   const s = state.view === "girl" ? 2.4 : 2.6;
   stage.style.transformOrigin = sx + "px " + sy + "px";
@@ -198,20 +195,15 @@ function makeLayer(canvasEl) {
   return { gl, loadTex, drawMesh };
 }
 const L1 = makeLayer(canvases[0]);   /* nhân vật + bóng (có lọc màu pha qua CSS) */
-const L2 = makeLayer(canvases[1]);   /* cỏ B — texture native theo pha, không lọc */
 function toClip(sx, sy) { return [sx / VW * 2 - 1, 1 - sy / VH * 2]; }
 
 const texShadow = L1.loadTex("assets/contact-a2.webp");
 const texBody   = L1.loadTex(LIVE + "chars/nv1/body.png", true);
 const texHair   = L1.loadTex(LIVE + "chars/nv1/hair.png", true);
-const texStatic = {}, texTall = {}, texPlume = {}, texBladeA = {}, texBladeB = {};
-for (const p of ["dawn", "day", "sunset", "night"]) {
-  texStatic[p] = L2.loadTex("assets/fg-static2-" + p + ".webp");
-  texBladeA[p] = L2.loadTex("assets/fg-bladeA-" + p + ".webp");
-  texBladeB[p] = L2.loadTex("assets/fg-bladeB-" + p + ".webp");
-  texTall[p]   = L2.loadTex("assets/fg-tall-" + p + ".webp");
-  texPlume[p]  = L2.loadTex("assets/fg-plume-" + p + ".webp");
-}
+const texBlades = L1.loadTex("assets/drawn-blades.webp");
+const texPlumeD = L1.loadTex("assets/drawn-plume.webp");
+const texLeft1  = L1.loadTex("assets/drawn-left1.webp");
+const texLeft2  = L1.loadTex("assets/drawn-left2.webp");
 function quadFrame(L, tex) {
   L.drawMesh(tex, 1, 1, (u, v) => {
     const [px, py] = frameToPlate(u * 1024, v * 1024);
@@ -262,15 +254,11 @@ function render(tms) {
     const [cx, cy] = toClip(sx, sy);
     return [cx, cy, (HAIR_REG.x + u * HAIR_REG.w) / 1024, (HAIR_REG.y + v * HAIR_REG.h) / 1024];
   });
-  /* lớp cỏ B */
-  L2.gl.viewport(0, 0, VW, VH); L2.gl.clearColor(0, 0, 0, 0); L2.gl.clear(L2.gl.COLOR_BUFFER_BIT);
   if (state.fg) {
-    quadPlate(L2, texStatic[state.phase], STATIC_RECT);
-    bendPiece(L2, texTall[state.phase], TALL_RECT, groupWind[2], 12, 1.6, true);
-    bendPiece(L2, texPlume[state.phase], PLUME1_RECT, groupWind[0], 14, 1.5, false);
-    bendPiece(L2, texPlume[state.phase], PLUME2_RECT, groupWind[1], 13, 1.5, true);
-    bendPiece(L2, texBladeA[state.phase], BLADEA_RECT, groupWind[0], 10, 1.7, false, 0.3);
-    bendPiece(L2, texBladeB[state.phase], BLADEB_RECT, groupWind[1], 11, 1.7, false, 0.3);
+    quadPlate(L1, texLeft1, LEFT1_RECT);
+    quadPlate(L1, texLeft2, LEFT2_RECT);
+    bendPiece(L1, texBlades, BLADES_RECT, groupWind[2], 12, 1.6, false, 0.25);
+    bendPiece(L1, texPlumeD, PLUME_RECT, groupWind[0], 14, 1.5, false, 0.3);
   }
   if ((frame++ & 15) === 0) readout.textContent = "pha: " + state.phase + " · gió: " + masterWind.toFixed(2) +
     " · nhóm cỏ: " + groupWind.map(g => g.toFixed(2)).join("/") + " · fps: " + fpsEMA.toFixed(0);
