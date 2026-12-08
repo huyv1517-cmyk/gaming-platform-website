@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 41;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 42;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -1014,23 +1014,23 @@ const GRASS_TEX = {
 };
 /* [tex, x, y, w, h, lật, nhóm gió, biên độ px, lũy thừa, vùng chết gốc] — tọa độ tranh */
 const GRASS_PIECES = [
-  ["core", 1446, 850, 560, 315, 0, 1, 7, 1.5, 0.40],
-  ["left1", 52, 956, 280, 134, 0, 1, 14, 1.5, 0.25],
-  ["left2", 242, 892, 300, 218, 0, 2, 14, 1.5, 0.25],
-  ["left1", 317, 952, 350, 168, 1, 0, 14, 1.5, 0.25],
-  ["left2", 538, 912, 300, 218, 1, 1, 14, 1.5, 0.25],
-  ["blade2", 1545, 860, 270, 295, 0, 0, 28, 1.6, 0.25],
-  ["blades", 1467, 770, 593, 380, 0, 2, 30, 1.6, 0.25],
-  ["blade3", 1633, 850, 273, 300, 0, 2, 27, 1.6, 0.25],
-  ["blade2", 1492, 825, 302, 330, 0, 0, 30, 1.6, 0.25],
-  ["blade2", 1601, 925, 224, 245, 1, 1, 27, 1.6, 0.25],
-  ["blade2", 1808, 890, 257, 280, 1, 1, 28, 1.6, 0.25],
-  ["blade3", 1593, 895, 241, 265, 1, 2, 27, 1.6, 0.25],
-  ["plume", 1702, 800, 267, 340, 0, 0, 30, 1.5, 0.30],
-  ["left2", 1417, 947, 300, 218, 0, 1, 14, 1.5, 0.25],
-  ["left1", 1619, 1027, 320, 153, 0, 2, 14, 1.5, 0.25],
-  ["flower1", 1618, 985, 72, 150, 0, 1, 14, 1.5, 0.30],
-  ["flower2", 1864, 980, 70, 175, 1, 0, 8, 1.5, 0.30]
+  ["core", 1446, 850, 560, 315, 0, 1, 9, 1.5, 0.40],
+  ["left1", 52, 956, 280, 134, 0, 1, 24, 1.25, 0.12],
+  ["left2", 242, 892, 300, 218, 0, 2, 24, 1.25, 0.12],
+  ["left1", 317, 952, 350, 168, 1, 0, 24, 1.25, 0.12],
+  ["left2", 538, 912, 300, 218, 1, 1, 24, 1.25, 0.12],
+  ["blade2", 1545, 860, 270, 295, 0, 0, 32, 1.6, 0.25],
+  ["blades", 1467, 770, 593, 380, 0, 2, 34, 1.6, 0.25],
+  ["blade3", 1633, 850, 273, 300, 0, 2, 31, 1.6, 0.25],
+  ["blade2", 1492, 825, 302, 330, 0, 0, 34, 1.6, 0.25],
+  ["blade2", 1601, 925, 224, 245, 1, 1, 31, 1.6, 0.25],
+  ["blade2", 1808, 890, 257, 280, 1, 1, 32, 1.6, 0.25],
+  ["blade3", 1593, 895, 241, 265, 1, 2, 31, 1.6, 0.25],
+  ["plume", 1702, 800, 267, 340, 0, 0, 34, 1.5, 0.30],
+  ["left2", 1417, 947, 300, 218, 0, 1, 24, 1.25, 0.12],
+  ["left1", 1619, 1027, 320, 153, 0, 2, 24, 1.25, 0.12],
+  ["flower1", 1618, 985, 72, 150, 0, 1, 20, 1.3, 0.15],
+  ["flower2", 1864, 980, 70, 175, 1, 0, 20, 1.3, 0.15]
 ];
 const PHASE_DIM_G = { dawn: [0.95, 0.0], day: [1.0, 0.0], sunset: [0.88, 0.0], night: [0.70, 0.0] };
 const grassCanvasEl = document.getElementById("grassGL");
@@ -1041,7 +1041,13 @@ const GRASS_COLS = 12, GRASS_ROWS = 8;
 const grassVerts = new Float32Array((GRASS_COLS + 1) * (GRASS_ROWS + 1) * 4);
 let grassIdxCount = 0;
 const grassGW = [0, 0, 0];
-const GRASS_GW_RATE = [1.8, 1.2, 0.8];
+const grassGV = [0, 0, 0];
+/* Lò xo đàn hồi từng nhóm (PO chốt v42): gió đẩy cỏ nghiêng theo,
+   gió ngớt thì cỏ bật về, vượt nhẹ qua giữa rồi mới yên — như cỏ
+   thật. K = độ cứng (nhóm 0 nhanh nhất), C = cản (zeta ~0.37:
+   đủ vượt đích ~25% để thấy đàn hồi, không rung hoài). */
+const GRASS_SPR_K = [4.4, 3.4, 2.7];
+const GRASS_SPR_C = [1.55, 1.35, 1.2];
 let grassLastT = -1;
 function grassMakeTex(img) {
   const tx = grassGL.createTexture();
@@ -1127,7 +1133,13 @@ function drawGrassGL(t) {
   const dt = grassLastT < 0 ? 0.016 : Math.min(0.05, Math.max(0.001, t - grassLastT));
   grassLastT = t;
   const target = windNow(t);
-  for (let g = 0; g < 3; g++) grassGW[g] += (target - grassGW[g]) * Math.min(1, dt * GRASS_GW_RATE[g]);
+  for (let g = 0; g < 3; g++) {
+    const acc = GRASS_SPR_K[g] * (target - grassGW[g]) - GRASS_SPR_C[g] * grassGV[g];
+    grassGV[g] += acc * dt;
+    grassGW[g] += grassGV[g] * dt;
+    if (grassGW[g] > 1.35) grassGW[g] = 1.35;
+    else if (grassGW[g] < -1.35) grassGW[g] = -1.35;
+  }
   const dim = PHASE_DIM_G[currentPhaseName()] || PHASE_DIM_G.day;
   grassGL.uniform1f(grassLocDim, dim[0]);
   grassGL.uniform1f(grassLocDesat, dim[1]);
