@@ -399,7 +399,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 25;
+const ASSET_V = 26;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -921,6 +921,74 @@ function drawHairLayer(t) {
   } else {
     drawHairOne(hairImgs[platePhase], wind, 1);
   }
+}
+
+function drawFireflies(t) {
+  if (cur.nightF < 0.25) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const ffN = Math.floor(fireflies.length * qDensity());
+  for (let fi = 0; fi < ffN; fi++) {
+    const f = fireflies[fi];
+    const x = f.x * W + Math.sin(t * f.sp + f.ph) * 26;
+    const y = f.y * H + Math.cos(t * f.sp * 0.8 + f.ph * 2) * 16;
+    const blink = Math.pow(Math.max(0, Math.sin(t * 0.9 + f.ph * 3)), 3);
+    if (blink < 0.05) continue;
+    const sz = 20 * blink + 6;
+    ctx.globalAlpha = blink * cur.nightF;
+    ctx.drawImage(spriteGlowWarm, x - sz / 2, y - sz / 2, sz, sz);
+    if (blink > 0.4) bloomDot(x, y, 26 * blink, true);
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function drawBirds(dt, t) {
+  const dayness = 1 - cur.nightF;
+  birdTimer -= dt;
+  flockTimer -= dt;
+  if (birdTimer < 0) {
+    birdTimer = 8 + Math.random() * 7;
+    if (dayness > 0.55 && !REDUCED) {
+      const y = H * (0.14 + Math.random() * 0.14), sp = 26 + Math.random() * 14;
+      for (let i = 0; i < 3; i++) birds.push({ x: -30 - i * 34, y: y + i * 13, sp, ph: i * 0.9, flock: 0 });
+    }
+  }
+  if (flockTimer < 0) {
+    flockTimer = 20 + Math.random() * 14;
+    if ((cur.nightF < 0.45) && !REDUCED) {
+      const y = H * (0.1 + Math.random() * 0.1), sp = 34 + Math.random() * 10;
+      const offs = [[0, 0], [-26, 12], [26, 12], [-52, 25], [52, 25], [-78, 38], [78, 38]];
+      offs.forEach(([ox, oy], i) => birds.push({ x: -40 + ox, y: y + oy, sp, ph: i * 0.7, flock: 1 }));
+    }
+  }
+  ctx.strokeStyle = `rgba(38,34,60,${0.48 * dayness})`;
+  ctx.lineWidth = 1.4;
+  for (let i = birds.length - 1; i >= 0; i--) {
+    const b = birds[i];
+    b.x += b.sp * dt;
+    if (b.x > W + 60) { birds.splice(i, 1); continue; }
+    const flap = Math.sin(t * 7 + b.ph) * (b.flock ? 3 : 4);
+    const wlen = b.flock ? 6 : 8;
+    ctx.beginPath();
+    ctx.moveTo(b.x - wlen, b.y + flap * 0.4);
+    ctx.quadraticCurveTo(b.x - 3, b.y - 3 - flap, b.x, b.y);
+    ctx.quadraticCurveTo(b.x + 3, b.y - 3 - flap, b.x + wlen, b.y + flap * 0.4);
+    ctx.stroke();
+  }
+}
+function drawRain(dt) {
+  ctx.strokeStyle = "rgba(210,228,255,0.42)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const d of rainDrops) {
+    d.y += d.sp * dt / H;
+    d.x += 0.06 * dt;
+    if (d.y > 1) { d.y = -0.03; d.x = Math.random(); }
+    const x = d.x * W, y = d.y * H;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 3, y + d.l);
+  }
+  ctx.stroke();
 }
 
 /* ---------- Cập nhật trạng thái mỗi frame ---------- */
