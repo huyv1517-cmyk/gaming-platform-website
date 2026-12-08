@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 36;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 37;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -1014,24 +1014,24 @@ const GRASS_TEX = {
 };
 /* [tex, x, y, w, h, lật, nhóm gió, biên độ px, lũy thừa, vùng chết gốc] — tọa độ tranh */
 const GRASS_PIECES = [
-  ["core", 1446, 850, 560, 315, 0, 1, 3, 1.5, 0.40],
-  ["core", 298, 893, 430, 242, 1, 0, 3, 1.5, 0.40],
-  ["left1", 52, 956, 280, 134, 0, 1, 6, 1.5, 0.35],
-  ["left2", 242, 892, 300, 218, 0, 2, 6, 1.5, 0.35],
-  ["left1", 317, 952, 350, 168, 1, 0, 5, 1.5, 0.35],
-  ["left2", 538, 912, 300, 218, 1, 1, 5, 1.5, 0.35],
-  ["blade2", 1545, 860, 270, 295, 0, 0, 12, 1.6, 0.25],
-  ["blades", 1467, 770, 593, 380, 0, 2, 12, 1.6, 0.25],
-  ["blade3", 1633, 850, 273, 300, 0, 2, 11, 1.6, 0.25],
-  ["blade2", 1492, 825, 302, 330, 0, 0, 13, 1.6, 0.25],
-  ["blade2", 1601, 925, 224, 245, 1, 1, 11, 1.6, 0.25],
-  ["blade2", 1808, 890, 257, 280, 1, 1, 12, 1.6, 0.25],
-  ["blade3", 1593, 895, 241, 265, 1, 2, 11, 1.6, 0.25],
-  ["plume", 1702, 800, 267, 340, 0, 0, 14, 1.5, 0.30],
-  ["left2", 1417, 947, 300, 218, 0, 1, 6, 1.5, 0.35],
-  ["left1", 1619, 1027, 320, 153, 0, 2, 6, 1.5, 0.35],
-  ["flower1", 1618, 985, 72, 150, 0, 1, 6, 1.5, 0.40],
-  ["flower2", 1864, 980, 70, 175, 1, 0, 6, 1.5, 0.40]
+  ["core", 1446, 850, 560, 315, 0, 1, 4, 1.5, 0.40],
+  ["core", 298, 893, 430, 242, 1, 0, 4, 1.5, 0.40],
+  ["left1", 52, 956, 280, 134, 0, 1, 7, 1.5, 0.35],
+  ["left2", 242, 892, 300, 218, 0, 2, 7, 1.5, 0.35],
+  ["left1", 317, 952, 350, 168, 1, 0, 7, 1.5, 0.35],
+  ["left2", 538, 912, 300, 218, 1, 1, 7, 1.5, 0.35],
+  ["blade2", 1545, 860, 270, 295, 0, 0, 18, 1.6, 0.25],
+  ["blades", 1467, 770, 593, 380, 0, 2, 19, 1.6, 0.25],
+  ["blade3", 1633, 850, 273, 300, 0, 2, 17, 1.6, 0.25],
+  ["blade2", 1492, 825, 302, 330, 0, 0, 20, 1.6, 0.25],
+  ["blade2", 1601, 925, 224, 245, 1, 1, 17, 1.6, 0.25],
+  ["blade2", 1808, 890, 257, 280, 1, 1, 18, 1.6, 0.25],
+  ["blade3", 1593, 895, 241, 265, 1, 2, 17, 1.6, 0.25],
+  ["plume", 1702, 800, 267, 340, 0, 0, 19, 1.5, 0.30],
+  ["left2", 1417, 947, 300, 218, 0, 1, 7, 1.5, 0.35],
+  ["left1", 1619, 1027, 320, 153, 0, 2, 7, 1.5, 0.35],
+  ["flower1", 1618, 985, 72, 150, 0, 1, 8, 1.5, 0.40],
+  ["flower2", 1864, 980, 70, 175, 1, 0, 8, 1.5, 0.40]
 ];
 const PHASE_DIM_G = { dawn: [0.95, 0.0], day: [1.0, 0.0], sunset: [0.88, 0.0], night: [0.70, 0.0] };
 const grassCanvasEl = document.getElementById("grassGL");
@@ -1132,11 +1132,10 @@ function drawGrassGL(t) {
   const dim = PHASE_DIM_G[currentPhaseName()] || PHASE_DIM_G.day;
   grassGL.uniform1f(grassLocDim, dim[0]);
   grassGL.uniform1f(grassLocDesat, dim[1]);
-  const bendScale = REDUCED ? 0 : 1;
   for (const p of GRASS_PIECES) {
     const tex = grassTex[p[0]];
     if (!tex) continue;
-    const dxClip = grassGW[p[6]] * p[7] * bendScale * plateScale * 2 / W;
+    const dxClip = grassGW[p[6]] * p[7] * plateScale * 2 / W;
     grassDrawPiece(tex, p[1], p[2], p[3], p[4], p[5], dxClip, p[8], p[9]);
   }
 }
