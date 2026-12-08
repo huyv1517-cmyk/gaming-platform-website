@@ -1,3 +1,6 @@
+/* ===== CHẨN ĐOÁN TẠM v27 (gỡ sau khi tìm ra lỗi) ===== */
+window.__errs = [];
+window.addEventListener("error", function (e) { if (window.__errs.length < 6) window.__errs.push(String(e.message || e.error || "?")); });
 "use strict";
 /* ============================================================
    YUME ゆめ — thế giới anime chill.
@@ -399,7 +402,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 26;
+const ASSET_V = 27;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -1513,3 +1516,20 @@ window.YUME = {
   isMusicOn() { return musicOn; },
   isRainOn() { return rainOn; }
 };
+
+/* ===== Lớp chẩn đoán tạm: trạng thái nạp plate + lỗi runtime ===== */
+(function () {
+  const d = document.createElement("div");
+  d.id = "diagBox";
+  d.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.78);color:#7dff8a;font:11px/1.5 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none";
+  document.body.appendChild(d);
+  setInterval(function () {
+    const parts = [];
+    for (const p of ["dawn", "day", "sunset", "night"]) {
+      const im = plateImgs[p];
+      parts.push(p + ":" + (im ? (im.naturalWidth + "x" + im.naturalHeight + (im.complete ? "/ok" : "/loading")) : "none"));
+    }
+    const hi = hairImgs[platePhase];
+    d.textContent = "DIAG phase=" + platePhase + " fade=" + plateFade.toFixed(2) + "\n" + parts.join("  ") + "\nhair:" + (hi ? hi.naturalWidth : "none") + " errs: " + (window.__errs.join(" | ") || "0");
+  }, 800);
+})();
