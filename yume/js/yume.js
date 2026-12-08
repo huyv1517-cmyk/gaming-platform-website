@@ -186,11 +186,31 @@ const mouse = { x: 0, y: 0, px: 0, py: 0 };
    windX = windNow quy ra biên độ px dùng chung cho các hạt
    (cập nhật mỗi frame trong update()).
    ============================================================ */
+/* ===== v23: Gió hai chiều theo từng đợt (PO chốt) =====
+   Cây hoa nằm bên PHẢI tranh nên gió chủ đạo phải → trái mới
+   cuốn hoa phủ khắp cảnh; gió trái → phải chỉ thỉnh thoảng.
+   Mỗi đợt 16–40s: hướng theo tỉ lệ 70% phải → trái / 30%
+   trái → phải, loại gió chọn ngẫu nhiên — gió nhẹ (đỉnh
+   0.30–0.55) hoặc gió mạnh (đỉnh 0.80–1.00). Hai đầu mỗi
+   đợt gió lặng dần về ~0 nên lúc đổi chiều hoa rơi gần như
+   thẳng xuống một nhịp rồi mới bị cuốn sang hướng mới,
+   không giật. windNow trả giá trị CÓ DẤU: âm = sang trái. */
+const windEp = { dir: -1, peak: 0.4, start: 0, dur: 24, type: "nhẹ" };
+let windEpInit = false;
+function windNewEpisode(t) {
+  windEp.dir = Math.random() < 0.7 ? -1 : 1;
+  const strong = Math.random() < 0.5;
+  windEp.type = strong ? "mạnh" : "nhẹ";
+  windEp.peak = strong ? 0.8 + Math.random() * 0.2 : 0.3 + Math.random() * 0.25;
+  windEp.start = t;
+  windEp.dur = 16 + Math.random() * 24;
+}
 function windNow(t) {
-  const nen = 0.52 + 0.30 * Math.sin(t * 0.11) + 0.18 * Math.sin(t * 0.043 + 1.7);
-  const giat = 0.16 * Math.sin(t * 0.9 + Math.sin(t * 0.23) * 2.0) + 0.08 * Math.sin(t * 2.3 + 0.6);
-  const w = nen * nen + giat;
-  return Math.max(0, Math.min(1, w));
+  if (!windEpInit || t >= windEp.start + windEp.dur) { windNewEpisode(t); windEpInit = true; }
+  const ph = Math.min(1, Math.max(0, (t - windEp.start) / windEp.dur));
+  const env = Math.min(1, Math.min(ph / 0.22, (1 - ph) / 0.22));
+  const wob = 0.82 + 0.18 * Math.sin(t * 0.9 + Math.sin(t * 0.23) * 2.0) + 0.07 * Math.sin(t * 2.3 + 0.6);
+  return windEp.dir * windEp.peak * env * wob * (REDUCED ? 0.6 : 1);
 }
 let windX = 0;
 
@@ -361,7 +381,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 22;
+const ASSET_V = 23;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -962,7 +982,7 @@ function drawCat(t, cx, cy, s) {
   /* tailWag: độ vẫy đầu đuôi — nhịp thong thả, biên độ nhỉnh
      hơn khi gió mạnh (mèo phẩy đuôi theo gió). Thân, đầu, tai
      mèo hoàn toàn đứng yên. */
-  const tailWag = Math.sin(t * 2.4) * (2.1 + windNow(t) * 1.6) * s;
+  const tailWag = Math.sin(t * 2.4) * (2.1 + Math.abs(windNow(t)) * 1.6) * s;
   const fur = mix([86, 91, 104], [20, 22, 34], cur.nightF * 0.6);
   const furDark = mix([62, 66, 78], [14, 16, 26], cur.nightF * 0.6);
   ctx.lineCap = "round";
@@ -1096,8 +1116,8 @@ function update(dt, t) {
   /* v20: đồng bộ gió + ánh sáng pha cho lớp hoa WebGL */
   if (petalLayer) {
     const wn = windNow(t);
-    petalLayer.wind = 0.15 + wn * 1.15;
-    if (wn > 0.82 && Math.random() < dt * 0.5) petalLayer.blow();
+    petalLayer.wind = wn * 1.25;
+    if (Math.abs(wn) > 0.82 && Math.random() < dt * 0.5) petalLayer.blow(wn);
     petalTintTick += dt;
     if (petalTintTick > 0.25 && petalCanvasEl) {
       petalTintTick = 0;
@@ -1185,7 +1205,7 @@ function petalSpawnPoint(initial) {
   if (initial) {
     const drop = Math.random() * Math.random() * H * 0.55;
     y += drop;
-    x += drop * 0.35;
+    x += drop * 0.35 * windEp.dir;
   }
   return { x, y };
 }
