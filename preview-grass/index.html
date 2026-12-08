@@ -40,7 +40,7 @@
     <button data-phase="dawn">Dawn</button><button data-phase="day">Day</button><button data-phase="sunset">Sunset</button><button data-phase="night">Night</button>
   </div>
   <div class="row"><span class="lbl">Tiếp xúc dưới cô gái</span><br>
-    <button data-contact="a">A · chỉ bóng</button><button data-contact="b">B · bóng + ngọn ngắn</button><button data-contact="off">Tắt</button>
+    <button data-contact="a">A · chỉ bóng</button><button data-contact="off">Tắt</button>
   </div>
   <div class="row"><span class="lbl">Cỏ tiền cảnh</span><br>
     <label><input type="checkbox" id="lyLow" checked> Cỏ thấp trái</label>
@@ -66,7 +66,8 @@ const PLATE_W = 1920, PLATE_H = 1280, ANCHOR_Y = 0.35;
 const CHAR_PLATE = { x: 232, y: 872 }, CHAR_SCALE = 0.225, ANCHOR = { x: 512, y: 880 };
 const HAIR_REG = { x: 296, y: 258, w: 264, h: 504 }, HAIR_PIN_BOT = 400, HAIR_TIP = 742, HAIR_MAX = 100;
 const BLADES_REG = { x: 250, y: 760, w: 560, h: 130 }, BLADES_BASE = 884, BLADES_TOP = 770, BLADES_AMP = 0.18;
-const TUFT_RECT = { x: 1620, y: 958, w: 280, h: 320 };   /* gốc (1760, 1278) */
+const TUFT_RECT = { x: 1650, y: 968, w: 270, h: 310 };   /* gốc (1785, 1278) — chừa khoảng thở cạnh rễ */
+const BASE_RECT = { x: 1605, y: 1190, w: 360, h: 95 };    /* lá nền che nhẹ gốc cụm */
 const TUFT_MAX = 22;
 const LOW_RECT = { x: 0, y: 1080, w: 640, h: 200 };
 const LOW_MAX = 10;
@@ -84,7 +85,7 @@ const state = {
   phase: q.get("phase") || "day",
   windMode: q.get("wind") || "auto",
   view: q.get("view") || "full",
-  contact: q.get("contact") || "b",
+  contact: q.get("contact") || "a",
   freeze: q.get("freeze") === "1"
 };
 if (!PHASE_FILTER[state.phase]) state.phase = "day";
@@ -154,7 +155,7 @@ function plateToScreen(px, py) { return [pDX + px * pScale, pDY + py * pScale]; 
 function frameToPlate(fx, fy) { return [CHAR_PLATE.x + (fx - ANCHOR.x) * CHAR_SCALE, CHAR_PLATE.y + (fy - ANCHOR.y) * CHAR_SCALE]; }
 function applyView() {
   if (state.view === "full") { stage.style.transform = ""; return; }
-  const target = state.view === "girl" ? [232, 800] : [1760, 1120];
+  const target = state.view === "girl" ? [232, 800] : [1785, 1120];
   const [sx, sy] = plateToScreen(target[0], target[1]);
   const s = state.view === "girl" ? 2.4 : 2.6;
   stage.style.transformOrigin = sx + "px " + sy + "px";
@@ -194,11 +195,12 @@ function loadTex(url, cross) {
   img.src = url;
   return tex;
 }
-const texShadow = loadTex("assets/contact-a.webp");
+const texShadow = loadTex("assets/contact-a2.webp");
 const texBody   = loadTex(LIVE + "chars/nv1/body.png", true);
 const texHair   = loadTex(LIVE + "chars/nv1/hair.png", true);
 const texBlades = loadTex("assets/contact-blades.webp");
-const texTuft   = loadTex("assets/tuft.webp");
+const texTuft   = loadTex("assets/tuft2.webp");
+const texBase   = loadTex("assets/baseroot.webp");
 const texLow    = loadTex("assets/lowgrass.webp");
 
 function toClip(sx, sy) { return [sx / VW * 2 - 1, 1 - sy / VH * 2]; }
@@ -275,7 +277,7 @@ function render(tms) {
     const [cx, cy] = toClip(sx, sy);
     return [cx, cy, (BLADES_REG.x + u * BLADES_REG.w) / 1024, (BLADES_REG.y + v * BLADES_REG.h) / 1024];
   }, WHITE);
-  if (layerOn.tuft) bendMesh(texTuft, TUFT_RECT, TUFT_MAX, tint, t);
+  if (layerOn.tuft) { bendMesh(texTuft, TUFT_RECT, TUFT_MAX, tint, t); bendMesh(texBase, BASE_RECT, 5, tint, t); }
 
   if ((frame++ & 15) === 0) readout.textContent = "pha: " + state.phase + " · gió: " + masterWind.toFixed(2) +
     " · tiếp xúc: " + state.contact.toUpperCase() + " · fps: " + fpsEMA.toFixed(0);
