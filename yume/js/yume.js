@@ -335,6 +335,19 @@ const TREES = {
   night:  "assets/plates/tree-night.webp"
 };
 const treeImgs = {};
+/* Lớp TÓC DÀI theo pha (v25): patch RGBA 480x300 tách từ tranh
+   tóc dài, đổ màu theo pha — nạp cùng pha với plate/lớp cây. */
+const HAIRS = {
+  dawn:   "assets/plates/hair-dawn.png",
+  day:    "assets/plates/hair-day.png",
+  sunset: "assets/plates/hair-sunset.png",
+  night:  "assets/plates/hair-night.png"
+};
+const hairImgs = {};
+function hairReady(name) {
+  const img = hairImgs[name];
+  return !!(img && img.complete && img.naturalWidth > 0);
+}
 /* Lớp cây cũng nạp theo yêu cầu cùng pha với plate (v9). */
 function treeReady(name) {
   const img = treeImgs[name];
@@ -352,6 +365,11 @@ function loadPhaseAssets(name) {
     const tImg = new Image();
     tImg.src = TREES[name];
     treeImgs[name] = tImg;
+  }
+  if (HAIRS[name] && !hairImgs[name]) {
+    const hImg = new Image();
+    hImg.src = HAIRS[name];
+    hairImgs[name] = hImg;
   }
 }
 /* Nạp nền các pha còn lại (đi qua loadPhaseAssets nên pha hiện
@@ -381,7 +399,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 24;
+const ASSET_V = 25;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -863,222 +881,46 @@ function drawLakeReflect(t) {
   ctx.drawImage(reflectCanvas, 0, 0, W, H);
 }
 
-/* Điểm neo nhân vật (v10): mảng CAM PO vẽ tay trên mặt nạ —
-   tâm fx 0.086, chân chạm đất ở fy 0.702 */
-const CHARACTER_POS = { fx: 0.086, groundFy: 0.702 };
-/* v14: chiều cao mảng cam theo tỉ lệ chiều cao tranh = 0.702 − 0.559.
-   Nhóm nhân vật phóng KHỚP mảng: chân ở đáy mảng, đỉnh đầu chạm đỉnh mảng */
-const CHAR_H = 0.143;
-/* Điểm cao nhất của cô bé trong drawGirl (đơn vị s, tính lên từ gy),
-   đo từ code thật: cung rim-light quanh đầu — tâm gy − 34.5s, bán kính
-   6.9s, nét 1.1s → 34.5 + 6.9 + 0.55 = 41.95 → tròn lên 42. Các ứng viên
-   khác đều thấp hơn: stroke đuôi ngựa 39.5 + 1.8 = 41.3, đầu arc
-   34.5 + 6.6 = 41.1, dây buộc tóc 39.3 + 1.7 = 41.0. */
-const GIRL_TOP_UNITS = 42;
-function drawGirlAndCat(t) {
-  const gx = plateX(CHARACTER_POS.fx), gy = plateY(CHARACTER_POS.groundFy);
-  /* v14: s suy từ chiều cao mảng — đỉnh đầu (GIRL_TOP_UNITS * s) chạm
-     đúng đỉnh mảng cam, chân chạm đáy mảng. Bóng đổ + mèo dùng chung s */
-  const s = (CHAR_H * PLATE_H * plateScale) / GIRL_TOP_UNITS;
-  /* Bóng đổ mềm chung dưới hai nhân vật */
-  const sp = sunPos();
-  const shOff = (gx - sp.x) * 0.04;
-  const shGrad = ctx.createRadialGradient(gx + shOff, gy + 4, 2, gx + shOff, gy + 4, 34 * s);
-  shGrad.addColorStop(0, "rgba(10,16,12,0.34)");
-  shGrad.addColorStop(1, "rgba(10,16,12,0)");
+/* ---------- Lớp TÓC DÀI (v25 — kiến trúc PO chốt 2026-12-08) ----------
+   Tranh nền vẽ cô gái TÓC NGẮN ngang cổ: vai, lưng, váy đều là
+   tranh thật, không giấu gì bên dưới. Phần tóc dài từ cổ trở
+   xuống là lớp ảnh riêng (hair-<pha>.png — patch 480x300 đặt ở
+   toạ độ tranh (110, 630)), code uốn theo gió CÓ DẤU của
+   windNow: gió thổi chiều nào tóc bay chiều đó, ngọn tóc lệch
+   nhiều nhất, chân tóc (đường cổ) đứng yên. Khi tóc quét đi,
+   phần lộ ra là tranh thật nên không bao giờ có lỗi lấp nền. */
+const HAIR_BOX = { x: 110, y: 630, w: 480, h: 300, rootY: 144, botY: 208 };
+const hairCanvas = document.createElement("canvas");
+hairCanvas.width = HAIR_BOX.w;
+hairCanvas.height = HAIR_BOX.h;
+const hairCtx = hairCanvas.getContext("2d");
+/* Uốn một lớp tóc theo gió vào canvas đệm rồi vẽ đè lên cảnh */
+function drawHairOne(img, wind, alpha) {
+  const w = HAIR_BOX.w, h = HAIR_BOX.h;
+  hairCtx.clearRect(0, 0, w, h);
+  for (let y = 118; y < 228; y++) {
+    const f = Math.max(0, (y - HAIR_BOX.rootY) / (HAIR_BOX.botY - HAIR_BOX.rootY));
+    const sx = wind * 17 * Math.pow(f, 1.35);
+    const sy = -Math.abs(wind) * 5 * f * f;
+    const srcY = Math.min(h - 1, Math.max(0, Math.round(y - sy)));
+    hairCtx.drawImage(img, 0, srcY, w, 1, sx, y, w, 1);
+  }
   ctx.save();
-  ctx.translate(gx + shOff, gy + 4); ctx.scale(1, 0.22); ctx.translate(-(gx + shOff), -(gy + 4));
-  ctx.fillStyle = shGrad;
-  ctx.fillRect(gx + shOff - 40 * s, gy - 30 * s, 80 * s, 70 * s);
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(hairCanvas, plateX(HAIR_BOX.x / PLATE_W), plateY(HAIR_BOX.y / PLATE_H), w * plateScale, h * plateScale);
   ctx.restore();
-  drawGirl(t, gx, gy, s);
-  drawCat(t, gx + 25 * s, gy, s);
 }
-
-/* ---------- Cô gái: ngồi quay lưng, hoodie xanh nhạt, tóc đuôi ngựa ---------- */
-function drawGirl(t, gx, gy, s) {
-  const wNow = windNow(t);
-  /* hairFlutter: độ lệch ngang của đuôi tóc = rung nhanh nhiều
-     nhịp + gió nền đẩy về phía hồ (hướng -x, cùng hướng cánh
-     hoa bay). CHỈ tóc và vạt áo dùng giá trị này — thân người,
-     đầu và chân hoàn toàn đứng yên, không nhấp nhô. */
-  const hairFlutter = (Math.sin(t * 2.2) * 1.7 + Math.sin(t * 3.9 + 1.2) * 0.9) * s * (0.35 + wNow * 0.9) - wNow * 8 * s;
-  const hemFlutter = Math.sin(t * 2.6 + 0.8) * (0.8 + wNow * 2.6) * s - wNow * 3 * s;
-  const hoodie = mix([168, 205, 234], [38, 52, 84], cur.nightF * 0.62);
-  const hoodieDark = mix([126, 168, 205], [28, 40, 68], cur.nightF * 0.62);
-  const pants = mix([94, 108, 138], [22, 26, 46], cur.nightF * 0.6);
-  const skin = mix([242, 201, 168], [120, 92, 84], cur.nightF * 0.55);
-  const hair = mix([74, 52, 40], [16, 12, 22], cur.nightF * 0.6);
-  ctx.lineCap = "round";
-  /* Chân ngồi xếp bằng (quần tối) + mũi giày sáng hai bên */
-  ctx.fillStyle = css(pants);
-  ctx.beginPath(); ctx.ellipse(gx, gy - 3 * s, 13 * s, 4.6 * s, 0, 0, 6.29); ctx.fill();
-  ctx.fillStyle = mix([240, 240, 246], [60, 60, 80], cur.nightF * 0.6);
-  ctx.beginPath(); ctx.ellipse(gx - 12.5 * s, gy - 1.6 * s, 3.4 * s, 1.9 * s, -0.35, 0, 6.29); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx + 12.5 * s, gy - 1.6 * s, 3.4 * s, 1.9 * s, 0.35, 0, 6.29); ctx.fill();
-  /* Thân hoodie: khối thuôn vai → eo; mép dưới phía gió lệch
-     theo hemFlutter (vạt áo bay), phần còn lại bất động */
-  ctx.fillStyle = css(hoodie);
-  ctx.beginPath();
-  ctx.moveTo(gx - 7.6 * s, gy - 27 * s);
-  ctx.quadraticCurveTo(gx - 9.6 * s, gy - 14 * s, gx - 9 * s + hemFlutter * 0.4, gy - 3.5 * s);
-  ctx.quadraticCurveTo(gx, gy - 1.2 * s + Math.abs(hemFlutter) * 0.3, gx + 9 * s + hemFlutter, gy - 3.5 * s);
-  ctx.quadraticCurveTo(gx + 9.6 * s, gy - 14 * s, gx + 7.6 * s, gy - 27 * s);
-  ctx.quadraticCurveTo(gx, gy - 30.5 * s, gx - 7.6 * s, gy - 27 * s);
-  ctx.closePath(); ctx.fill();
-  /* Tay áo buông xuống đùi + bàn tay nhỏ màu da */
-  ctx.strokeStyle = css(hoodieDark);
-  ctx.lineWidth = 4.6 * s;
-  ctx.beginPath(); ctx.moveTo(gx - 7.8 * s, gy - 24 * s); ctx.quadraticCurveTo(gx - 11.4 * s, gy - 15 * s, gx - 10.2 * s, gy - 7 * s); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(gx + 7.8 * s, gy - 24 * s); ctx.quadraticCurveTo(gx + 11.4 * s, gy - 15 * s, gx + 10.2 * s, gy - 7 * s); ctx.stroke();
-  ctx.fillStyle = css(skin);
-  ctx.beginPath(); ctx.arc(gx - 10 * s, gy - 6 * s, 1.9 * s, 0, 6.29); ctx.fill();
-  ctx.beginPath(); ctx.arc(gx + 10 * s, gy - 6 * s, 1.9 * s, 0, 6.29); ctx.fill();
-  /* Mũ hoodie gập sau cổ (nhìn từ lưng) */
-  ctx.fillStyle = css(hoodieDark);
-  ctx.beginPath(); ctx.ellipse(gx, gy - 27.5 * s, 5.6 * s, 3.4 * s, 0, 0, 6.29); ctx.fill();
-  /* Đầu (tóc phủ gần hết vì nhìn từ sau) */
-  ctx.fillStyle = css(hair);
-  ctx.beginPath(); ctx.arc(gx, gy - 34.5 * s, 6.6 * s, 0, 6.29); ctx.fill();
-  /* Tóc mái sau: mảng tóc ôm xuống vai, mép dưới lệch nhẹ theo gió */
-  ctx.beginPath();
-  ctx.moveTo(gx - 6.4 * s, gy - 33 * s);
-  ctx.quadraticCurveTo(gx - 6.8 * s, gy - 24 * s, gx - 3.4 * s + hairFlutter * 0.25, gy - 21.5 * s);
-  ctx.quadraticCurveTo(gx, gy - 23.5 * s, gx + 3.6 * s + hairFlutter * 0.3, gy - 21.8 * s);
-  ctx.quadraticCurveTo(gx + 6.8 * s, gy - 25 * s, gx + 6.4 * s, gy - 33 * s);
-  ctx.quadraticCurveTo(gx, gy - 29.5 * s, gx - 6.4 * s, gy - 33 * s);
-  ctx.closePath(); ctx.fill();
-  /* Đuôi ngựa: buộc cao bên phải đầu, chảy xuống lưng — đầu
-     đuôi lệch theo hairFlutter (chuyển động chính của nhân vật) */
-  ctx.strokeStyle = css(hair);
-  ctx.lineWidth = 3.6 * s;
-  ctx.beginPath();
-  ctx.moveTo(gx + 3.4 * s, gy - 39.5 * s);
-  ctx.quadraticCurveTo(gx + 8.6 * s + hairFlutter * 0.4, gy - 31 * s, gx + 10.6 * s + hairFlutter, gy - 19 * s);
-  ctx.stroke();
-  ctx.lineWidth = 2.2 * s;
-  ctx.beginPath();
-  ctx.moveTo(gx + 3 * s, gy - 39 * s);
-  ctx.quadraticCurveTo(gx + 6.4 * s + hairFlutter * 0.4, gy - 32 * s, gx + 7.8 * s + hairFlutter * 0.9, gy - 22 * s);
-  ctx.stroke();
-  /* Dây buộc tóc hồng nhỏ */
-  ctx.fillStyle = mix([247, 143, 184], [150, 90, 120], cur.nightF * 0.5);
-  ctx.beginPath(); ctx.arc(gx + 3.4 * s, gy - 39.3 * s, 1.7 * s, 0, 6.29); ctx.fill();
-  /* rim-light: viền sáng MỀM một phía đầu + vai (giữ từ bản cũ,
-     alpha thấp, nét liền) */
-  const rimCol = mix([255, 206, 140], [198, 216, 255], cur.moonF);
-  const rimA = 0.16 + 0.2 * (1 - Math.abs(cur.sunT - 0.5));
-  ctx.strokeStyle = css(rimCol, rimA);
-  ctx.lineWidth = 1.1 * s;
-  ctx.beginPath(); ctx.arc(gx, gy - 34.5 * s, 6.9 * s, -1.15, 0.9); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(gx + 7.9 * s, gy - 28 * s);
-  ctx.quadraticCurveTo(gx + 9.9 * s, gy - 18 * s, gx + 9.2 * s + hemFlutter, gy - 5 * s);
-  ctx.stroke();
-}
-
-/* ---------- Mèo: ngồi im bên cạnh cô gái, CHỈ đuôi vẫy ---------- */
-function drawCat(t, cx, cy, s) {
-  /* tailWag: độ vẫy đầu đuôi — nhịp thong thả, biên độ nhỉnh
-     hơn khi gió mạnh (mèo phẩy đuôi theo gió). Thân, đầu, tai
-     mèo hoàn toàn đứng yên. */
-  const tailWag = Math.sin(t * 2.4) * (2.1 + Math.abs(windNow(t)) * 1.6) * s;
-  const fur = mix([86, 91, 104], [20, 22, 34], cur.nightF * 0.6);
-  const furDark = mix([62, 66, 78], [14, 16, 26], cur.nightF * 0.6);
-  ctx.lineCap = "round";
-  /* Đuôi nằm trên cỏ, cong từ sau thân, đầu đuôi vẫy (vẽ trước thân) */
-  ctx.strokeStyle = css(furDark);
-  ctx.lineWidth = 2.3 * s;
-  ctx.beginPath();
-  ctx.moveTo(cx - 4.6 * s, cy - 1.6 * s);
-  ctx.quadraticCurveTo(cx - 10.5 * s, cy + 0.4 * s, cx - 13.5 * s + tailWag, cy - 2.6 * s);
-  ctx.stroke();
-  /* Thân ngồi (khối trứng) + đùi sau */
-  ctx.fillStyle = css(fur);
-  ctx.beginPath(); ctx.ellipse(cx, cy - 5.4 * s, 5.6 * s, 5.4 * s, 0, 0, 6.29); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(cx - 3.4 * s, cy - 2.6 * s, 4.1 * s, 3.2 * s, 0, 0, 6.29); ctx.fill();
-  /* Chân trước nhỏ */
-  ctx.fillRect(cx + 2.6 * s, cy - 4.6 * s, 1.7 * s, 4.4 * s);
-  /* Đầu + tai (bất động) */
-  ctx.beginPath(); ctx.arc(cx + 1.6 * s, cy - 12.6 * s, 4.3 * s, 0, 6.29); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(cx - 1.4 * s, cy - 15.4 * s); ctx.lineTo(cx - 0.6 * s, cy - 19.4 * s); ctx.lineTo(cx + 1.6 * s, cy - 16 * s);
-  ctx.moveTo(cx + 3.2 * s, cy - 16.1 * s); ctx.lineTo(cx + 5.4 * s, cy - 19.2 * s); ctx.lineTo(cx + 6 * s, cy - 15.2 * s);
-  ctx.closePath(); ctx.fill();
-  /* rim-light mèo: một vệt cung liền mềm phía sáng */
-  const rimCol = mix([255, 206, 140], [198, 216, 255], cur.moonF);
-  const rimA = 0.13 + 0.18 * (1 - Math.abs(cur.sunT - 0.5));
-  ctx.strokeStyle = css(rimCol, rimA);
-  ctx.lineWidth = 1 * s;
-  ctx.beginPath(); ctx.arc(cx + 1.6 * s, cy - 12.6 * s, 4.6 * s, -1.25, 0.85); ctx.stroke();
-}
-
-function drawFireflies(t) {
-  if (cur.nightF < 0.25) return;
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const ffN = Math.floor(fireflies.length * qDensity());
-  for (let fi = 0; fi < ffN; fi++) {
-    const f = fireflies[fi];
-    const x = f.x * W + Math.sin(t * f.sp + f.ph) * 26;
-    const y = f.y * H + Math.cos(t * f.sp * 0.8 + f.ph * 2) * 16;
-    const blink = Math.pow(Math.max(0, Math.sin(t * 0.9 + f.ph * 3)), 3);
-    if (blink < 0.05) continue;
-    const sz = 20 * blink + 6;
-    ctx.globalAlpha = blink * cur.nightF;
-    ctx.drawImage(spriteGlowWarm, x - sz / 2, y - sz / 2, sz, sz);
-    if (blink > 0.4) bloomDot(x, y, 26 * blink, true);
+/* Vẽ lớp tóc của pha hiện tại (crossfade khớp drawPlate/drawTreeLayer) */
+function drawHairLayer(t) {
+  if (!hairReady(platePhase)) return;
+  const wind = windNow(t);
+  if (plateFade < 1 && platePrev && hairReady(platePrev)) {
+    const e = plateFade * plateFade * (3 - 2 * plateFade);
+    drawHairOne(hairImgs[platePrev], wind, 1 - e);
+    drawHairOne(hairImgs[platePhase], wind, e);
+  } else {
+    drawHairOne(hairImgs[platePhase], wind, 1);
   }
-  ctx.restore();
-  ctx.globalAlpha = 1;
-}
-function drawBirds(dt, t) {
-  const dayness = 1 - cur.nightF;
-  birdTimer -= dt;
-  flockTimer -= dt;
-  if (birdTimer < 0) {
-    birdTimer = 8 + Math.random() * 7;
-    if (dayness > 0.55 && !REDUCED) {
-      const y = H * (0.14 + Math.random() * 0.14), sp = 26 + Math.random() * 14;
-      for (let i = 0; i < 3; i++) birds.push({ x: -30 - i * 34, y: y + i * 13, sp, ph: i * 0.9, flock: 0 });
-    }
-  }
-  if (flockTimer < 0) {
-    flockTimer = 20 + Math.random() * 14;
-    if ((cur.nightF < 0.45) && !REDUCED) {
-      const y = H * (0.1 + Math.random() * 0.1), sp = 34 + Math.random() * 10;
-      const offs = [[0, 0], [-26, 12], [26, 12], [-52, 25], [52, 25], [-78, 38], [78, 38]];
-      offs.forEach(([ox, oy], i) => birds.push({ x: -40 + ox, y: y + oy, sp, ph: i * 0.7, flock: 1 }));
-    }
-  }
-  ctx.strokeStyle = `rgba(38,34,60,${0.48 * dayness})`;
-  ctx.lineWidth = 1.4;
-  for (let i = birds.length - 1; i >= 0; i--) {
-    const b = birds[i];
-    b.x += b.sp * dt;
-    if (b.x > W + 60) { birds.splice(i, 1); continue; }
-    const flap = Math.sin(t * 7 + b.ph) * (b.flock ? 3 : 4);
-    const wlen = b.flock ? 6 : 8;
-    ctx.beginPath();
-    ctx.moveTo(b.x - wlen, b.y + flap * 0.4);
-    ctx.quadraticCurveTo(b.x - 3, b.y - 3 - flap, b.x, b.y);
-    ctx.quadraticCurveTo(b.x + 3, b.y - 3 - flap, b.x + wlen, b.y + flap * 0.4);
-    ctx.stroke();
-  }
-}
-function drawRain(dt) {
-  ctx.strokeStyle = "rgba(210,228,255,0.42)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (const d of rainDrops) {
-    d.y += d.sp * dt / H;
-    d.x += 0.06 * dt;
-    if (d.y > 1) { d.y = -0.03; d.x = Math.random(); }
-    const x = d.x * W, y = d.y * H;
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - 3, y + d.l);
-  }
-  ctx.stroke();
 }
 
 /* ---------- Cập nhật trạng thái mỗi frame ---------- */
@@ -1177,7 +1019,7 @@ function draw(t) {
   drawFireflies(t);
   if (rainOn) drawRain(lastDt);
   drawTreeLayer();
-  drawGirlAndCat(t);
+  drawHairLayer(t);
   if (bloomThisFrame) compositeBloom();
   /* Grade màu toàn cảnh theo thời khắc — nước phim riêng từng buổi */
   ctx.fillStyle = css(cur.grade, cur.gradeA);
