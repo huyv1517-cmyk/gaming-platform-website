@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 33;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 34;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -880,9 +880,7 @@ const CHARACTERS = [
   { id: "nv1", body: "assets/chars/nv1/body.png", hair: "assets/chars/nv1/hair.png",
     region: { x: 296, y: 258, w: 264, h: 504 }, pinTop: 280, pinBot: 400, tipY: 742 }
 ];
-const CHAR_PLATE = { x: 242, y: 838 };  /* điểm neo (512,880) của khung rơi vào toạ độ tranh này — mốc E 2026-12-08 */
-/* Ghi đè tạm để thử vị trí qua URL (?charx=&chary=) — PO đang thử lại hướng dịch về phía người xem */
-try { const q = new URLSearchParams(location.search); if (q.has("charx")) CHAR_PLATE.x = parseFloat(q.get("charx")) || CHAR_PLATE.x; if (q.has("chary")) CHAR_PLATE.y = parseFloat(q.get("chary")) || CHAR_PLATE.y; } catch (e) {}
+const CHAR_PLATE = { x: 232, y: 872 };  /* điểm neo (512,880) của khung rơi vào toạ độ tranh này — PO chốt mốc G 2026-12-08 (phương án Tổng Điều Phối đề xuất): phải +2,5%, về phía người xem, váy bám cỏ không khe sáng */
 const CHAR_SCALE = 0.225;               /* px tranh cho mỗi px khung 1024 (hình cao 135px tranh) */
 const charCanvasEl = document.getElementById("charGL");
 const charGL = charCanvasEl ? charCanvasEl.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) : null;
