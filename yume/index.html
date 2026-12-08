@@ -30,6 +30,17 @@
     z-index: 1;
     transition: filter 1.6s linear;
   }
+  /* v35: lớp cỏ tiền cảnh WebGL — ĐÈ LÊN lớp UI (z 10) theo chốt
+     của PO, dưới panel Focus (z 20) và toast (z 30); bấm xuyên qua */
+  #grassGL {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 15;
+    transition: filter 1.6s linear;
+  }
 </style>
 </head>
 <body>
@@ -87,6 +98,9 @@
 
 </div>
 
+<!-- Lớp cỏ tiền cảnh (v35): asset vẽ riêng, uốn theo gió, vẽ bởi js/yume.js -->
+<canvas id="grassGL" aria-hidden="true"></canvas>
+
 <!-- Toast thông báo của Focus app (hết giờ, preset, sleep timer...) -->
 <div id="focusToast" role="status" aria-live="polite"></div>
 
@@ -131,7 +145,7 @@
 </section>
 
 <script src="js/sakura-gl.js?v=27"></script>
-<script src="js/yume.js?v=34"></script>
+<script src="js/yume.js?v=35"></script>
 <script src="js/mixer.js?v=14"></script>
 </body>
 </html>

@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 34;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 35;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -884,7 +884,7 @@ const CHAR_PLATE = { x: 232, y: 872 };  /* điểm neo (512,880) của khung rơ
 const CHAR_SCALE = 0.225;               /* px tranh cho mỗi px khung 1024 (hình cao 135px tranh) */
 const charCanvasEl = document.getElementById("charGL");
 const charGL = charCanvasEl ? charCanvasEl.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) : null;
-let charTexBody = null, charTexHair = null, charProg = null, charHairPos = null, charHairIdx = null, charHairCount = 0, charLocPos = -1, charLocUV = -1;
+let charTexBody = null, charTexHair = null, charTexShadow = null, charProg = null, charHairPos = null, charHairIdx = null, charHairCount = 0, charLocPos = -1, charLocUV = -1;
 const charHairBase = [];   /* [fx, fy, u, v, w] cho từng đỉnh lưới tóc */
 const CHAR_COLS = 22, CHAR_ROWS = 34, CHAR_MAX_SWAY = 100;
 function charFrameToClip(fx, fy, out, i) {
@@ -940,6 +940,11 @@ function charInit() {
   const ih = new Image();
   ih.onload = function () { charTexHair = charMakeTex(ih); };
   ih.src = def.hair;
+  /* Bóng tiếp xúc A2 (PO chốt ở preview cỏ): khung 1024 đầy đủ,
+     vẽ dưới Body để cô gái bám đất — 3 điểm tì tách riêng */
+  const isd = new Image();
+  isd.onload = function () { charTexShadow = charMakeTex(isd); };
+  isd.src = "assets/chars/nv1/shadow.png";
 }
 function charResize() {
   if (!charGL) return;
@@ -964,6 +969,7 @@ function drawCharGL(t) {
   charGL.viewport(0, 0, charCanvasEl.width, charCanvasEl.height);
   charGL.clearColor(0, 0, 0, 0);
   charGL.clear(charGL.COLOR_BUFFER_BIT);
+  if (charTexShadow) charDrawQuad(charTexShadow, 0, 0, 1024, 1024);
   charDrawQuad(charTexBody, 0, 0, 1024, 1024);
   const wind = windNow(t);
   const nv = (CHAR_ROWS + 1) * (CHAR_COLS + 1);
@@ -988,6 +994,156 @@ function drawCharGL(t) {
 charInit();
 charResize();
 addEventListener("resize", charResize);
+
+/* ---------- Cỏ tiền cảnh vẽ riêng (v35) ----------
+   Đưa từ bản preview cỏ v9/v10 (PO duyệt 2026-12-08): mỗi cây/
+   nhóm là MỘT ảnh vẽ riêng trong assets/grass, ghim chân theo
+   tọa độ tranh, uốn cong theo 3 nhóm gió trễ dần từ windNow.
+   Canvas #grassGL nằm TRÊN lớp UI theo chốt của PO ("cho cỏ
+   thiết kế đè lên chứ"), vẫn dưới panel Focus; bấm xuyên qua.
+   Gốc cỏ giấu bằng 3 lớp: chân chìm dưới mép vùng nhìn, alpha
+   mờ dần ở đáy từng file, bụi chắn chân phía trước. Lớp cỏ có
+   giảm sáng + khử bão hòa RIÊNG theo pha (PHASE_DIM_G) ngoài
+   CSS filter chung — ban đêm cỏ chìm vào tông đêm. */
+const GRASS_TEX = {
+  core: "assets/grass/drawn-core.webp", blades: "assets/grass/drawn-blades.webp",
+  blade2: "assets/grass/drawn-blade2.webp", blade3: "assets/grass/drawn-blade3.webp",
+  plume: "assets/grass/drawn-plume.webp", left1: "assets/grass/drawn-left1.webp",
+  left2: "assets/grass/drawn-left2.webp", flower1: "assets/grass/drawn-flower1.webp",
+  flower2: "assets/grass/drawn-flower2.webp"
+};
+/* [tex, x, y, w, h, lật, nhóm gió, biên độ px, lũy thừa, vùng chết gốc] — tọa độ tranh */
+const GRASS_PIECES = [
+  ["core", 1446, 850, 560, 315, 0, 1, 3, 1.5, 0.40],
+  ["core", 298, 893, 430, 242, 1, 0, 3, 1.5, 0.40],
+  ["core", 768, 891, 460, 259, 0, 2, 3, 1.5, 0.40],
+  ["left1", 52, 956, 280, 134, 0, 1, 6, 1.5, 0.35],
+  ["left2", 242, 892, 300, 218, 0, 2, 6, 1.5, 0.35],
+  ["left1", 317, 952, 350, 168, 1, 0, 5, 1.5, 0.35],
+  ["left2", 538, 912, 300, 218, 1, 1, 5, 1.5, 0.35],
+  ["blade2", 1545, 860, 270, 295, 0, 0, 12, 1.6, 0.25],
+  ["blades", 1467, 770, 593, 380, 0, 2, 12, 1.6, 0.25],
+  ["blade3", 1633, 850, 273, 300, 0, 2, 11, 1.6, 0.25],
+  ["blade2", 1492, 825, 302, 330, 0, 0, 13, 1.6, 0.25],
+  ["blade2", 1601, 925, 224, 245, 1, 1, 11, 1.6, 0.25],
+  ["blade2", 1808, 890, 257, 280, 1, 1, 12, 1.6, 0.25],
+  ["blade3", 1593, 895, 241, 265, 1, 2, 11, 1.6, 0.25],
+  ["plume", 1702, 800, 267, 340, 0, 0, 14, 1.5, 0.30],
+  ["left2", 1417, 947, 300, 218, 0, 1, 6, 1.5, 0.35],
+  ["left1", 1619, 1027, 320, 153, 0, 2, 6, 1.5, 0.35],
+  ["flower1", 1618, 985, 72, 150, 0, 1, 6, 1.5, 0.40],
+  ["flower2", 1864, 980, 70, 175, 1, 0, 6, 1.5, 0.40]
+];
+const PHASE_DIM_G = { dawn: [0.95, 0.05], day: [1.0, 0.0], sunset: [0.88, 0.12], night: [0.58, 0.35] };
+const grassCanvasEl = document.getElementById("grassGL");
+const grassGL = grassCanvasEl ? grassCanvasEl.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) : null;
+let grassProg = null, grassLocPos = -1, grassLocUV = -1, grassLocDx = null, grassLocPow = null, grassLocDead = null, grassLocDim = null, grassLocDesat = null, grassIdxBuf = null;
+const grassTex = {};
+const GRASS_COLS = 12, GRASS_ROWS = 8;
+const grassVerts = new Float32Array((GRASS_COLS + 1) * (GRASS_ROWS + 1) * 4);
+let grassIdxCount = 0;
+const grassGW = [0, 0, 0];
+const GRASS_GW_RATE = [1.8, 1.2, 0.8];
+let grassLastT = -1;
+function grassMakeTex(img) {
+  const tx = grassGL.createTexture();
+  grassGL.bindTexture(grassGL.TEXTURE_2D, tx);
+  grassGL.texParameteri(grassGL.TEXTURE_2D, grassGL.TEXTURE_WRAP_S, grassGL.CLAMP_TO_EDGE);
+  grassGL.texParameteri(grassGL.TEXTURE_2D, grassGL.TEXTURE_WRAP_T, grassGL.CLAMP_TO_EDGE);
+  grassGL.texParameteri(grassGL.TEXTURE_2D, grassGL.TEXTURE_MIN_FILTER, grassGL.LINEAR);
+  grassGL.texParameteri(grassGL.TEXTURE_2D, grassGL.TEXTURE_MAG_FILTER, grassGL.LINEAR);
+  grassGL.pixelStorei(grassGL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  grassGL.texImage2D(grassGL.TEXTURE_2D, 0, grassGL.RGBA, grassGL.RGBA, grassGL.UNSIGNED_BYTE, img);
+  return tx;
+}
+function grassInit() {
+  if (!grassGL) return;
+  const vs = "attribute vec2 aPos; attribute vec2 aUV; uniform float uDx; uniform float uPow; uniform float uDead; varying vec2 vUv; void main(){ vUv = aUV; float w = pow(clamp(((1.0 - aUV.y) - uDead) / (1.0 - uDead), 0.0, 1.0), uPow); gl_Position = vec4(aPos.x + uDx * w, aPos.y, 0.0, 1.0); }";
+  const fs = "precision mediump float; uniform sampler2D uTex; uniform float uDim; uniform float uDesat; varying vec2 vUv; void main(){ vec4 c = texture2D(uTex, vUv); float lum = dot(c.rgb, vec3(0.30, 0.55, 0.15)); vec3 rgb = mix(c.rgb, vec3(lum), uDesat) * uDim; gl_FragColor = vec4(rgb, c.a); }";
+  function sh(type, s) { const o = grassGL.createShader(type); grassGL.shaderSource(o, s); grassGL.compileShader(o); return o; }
+  grassProg = grassGL.createProgram();
+  grassGL.attachShader(grassProg, sh(grassGL.VERTEX_SHADER, vs));
+  grassGL.attachShader(grassProg, sh(grassGL.FRAGMENT_SHADER, fs));
+  grassGL.linkProgram(grassProg);
+  grassGL.useProgram(grassProg);
+  grassLocPos = grassGL.getAttribLocation(grassProg, "aPos");
+  grassLocUV = grassGL.getAttribLocation(grassProg, "aUV");
+  grassLocDx = grassGL.getUniformLocation(grassProg, "uDx");
+  grassLocPow = grassGL.getUniformLocation(grassProg, "uPow");
+  grassLocDead = grassGL.getUniformLocation(grassProg, "uDead");
+  grassLocDim = grassGL.getUniformLocation(grassProg, "uDim");
+  grassLocDesat = grassGL.getUniformLocation(grassProg, "uDesat");
+  grassGL.uniform1i(grassGL.getUniformLocation(grassProg, "uTex"), 0);
+  grassGL.enable(grassGL.BLEND);
+  grassGL.blendFunc(grassGL.ONE, grassGL.ONE_MINUS_SRC_ALPHA);
+  const idx = [];
+  for (let r = 0; r < GRASS_ROWS; r++) for (let c = 0; c < GRASS_COLS; c++) {
+    const a = r * (GRASS_COLS + 1) + c, b = a + 1, d = a + GRASS_COLS + 1, e = d + 1;
+    idx.push(a, b, d, b, e, d);
+  }
+  grassIdxCount = idx.length;
+  grassIdxBuf = grassGL.createBuffer();
+  grassGL.bindBuffer(grassGL.ELEMENT_ARRAY_BUFFER, grassIdxBuf);
+  grassGL.bufferData(grassGL.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), grassGL.STATIC_DRAW);
+  for (const key of Object.keys(GRASS_TEX)) {
+    const img = new Image();
+    img.onload = function () { grassTex[key] = grassMakeTex(img); };
+    img.src = GRASS_TEX[key] + "?v=" + ASSET_V;
+  }
+}
+function grassResize() {
+  if (!grassGL) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  grassCanvasEl.width = Math.round(innerWidth * dpr);
+  grassCanvasEl.height = Math.round(innerHeight * dpr);
+}
+function grassDrawPiece(tex, x, y, w, h, flip, dxClip, pow, dead) {
+  let vi = 0;
+  for (let r = 0; r <= GRASS_ROWS; r++) for (let c = 0; c <= GRASS_COLS; c++) {
+    const px = x + (w * c) / GRASS_COLS, py = y + (h * r) / GRASS_ROWS;
+    grassVerts[vi++] = ((plateDX + px * plateScale) / W) * 2 - 1;
+    grassVerts[vi++] = 1 - ((plateDY + py * plateScale) / H) * 2;
+    grassVerts[vi++] = flip ? 1 - c / GRASS_COLS : c / GRASS_COLS;
+    grassVerts[vi++] = r / GRASS_ROWS;
+  }
+  const bp = grassGL.createBuffer();
+  grassGL.bindBuffer(grassGL.ARRAY_BUFFER, bp);
+  grassGL.bufferData(grassGL.ARRAY_BUFFER, grassVerts, grassGL.STREAM_DRAW);
+  grassGL.enableVertexAttribArray(grassLocPos);
+  grassGL.vertexAttribPointer(grassLocPos, 2, grassGL.FLOAT, false, 16, 0);
+  grassGL.enableVertexAttribArray(grassLocUV);
+  grassGL.vertexAttribPointer(grassLocUV, 2, grassGL.FLOAT, false, 16, 8);
+  grassGL.bindBuffer(grassGL.ELEMENT_ARRAY_BUFFER, grassIdxBuf);
+  grassGL.uniform1f(grassLocDx, dxClip);
+  grassGL.uniform1f(grassLocPow, pow);
+  grassGL.uniform1f(grassLocDead, dead);
+  grassGL.bindTexture(grassGL.TEXTURE_2D, tex);
+  grassGL.drawElements(grassGL.TRIANGLES, grassIdxCount, grassGL.UNSIGNED_SHORT, 0);
+  grassGL.deleteBuffer(bp);
+}
+function drawGrassGL(t) {
+  if (!grassGL || !grassProg) return;
+  grassGL.viewport(0, 0, grassCanvasEl.width, grassCanvasEl.height);
+  grassGL.clearColor(0, 0, 0, 0);
+  grassGL.clear(grassGL.COLOR_BUFFER_BIT);
+  const dt = grassLastT < 0 ? 0.016 : Math.min(0.05, Math.max(0.001, t - grassLastT));
+  grassLastT = t;
+  const target = windNow(t);
+  for (let g = 0; g < 3; g++) grassGW[g] += (target - grassGW[g]) * Math.min(1, dt * GRASS_GW_RATE[g]);
+  const dim = PHASE_DIM_G[currentPhaseName()] || PHASE_DIM_G.day;
+  grassGL.uniform1f(grassLocDim, dim[0]);
+  grassGL.uniform1f(grassLocDesat, dim[1]);
+  const bendScale = REDUCED ? 0 : 1;
+  for (const p of GRASS_PIECES) {
+    const tex = grassTex[p[0]];
+    if (!tex) continue;
+    const dxClip = grassGW[p[6]] * p[7] * bendScale * plateScale * 2 / W;
+    grassDrawPiece(tex, p[1], p[2], p[3], p[4], p[5], dxClip, p[8], p[9]);
+  }
+}
+grassInit();
+grassResize();
+addEventListener("resize", grassResize);
 
 function drawFireflies(t) {
   if (cur.nightF < 0.25) return;
@@ -1103,6 +1259,7 @@ function update(dt, t) {
       const tintStr = "brightness(" + b.toFixed(3) + ") saturate(" + s2.toFixed(3) + ") hue-rotate(" + hDeg.toFixed(1) + "deg)";
       petalCanvasEl.style.filter = tintStr;
       if (charCanvasEl) charCanvasEl.style.filter = tintStr;
+      if (grassCanvasEl) grassCanvasEl.style.filter = tintStr;
     }
   }
 
@@ -1156,6 +1313,7 @@ function draw(t) {
   if (rainOn) drawRain(lastDt);
   drawTreeLayer();
   drawCharGL(t);
+  drawGrassGL(t);
   if (bloomThisFrame) compositeBloom();
   /* Grade màu toàn cảnh theo thời khắc — nước phim riêng từng buổi */
   ctx.fillStyle = css(cur.grade, cur.gradeA);
