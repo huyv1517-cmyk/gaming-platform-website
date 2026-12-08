@@ -382,7 +382,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 29;
+const ASSET_V = 30;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -880,9 +880,7 @@ const CHARACTERS = [
   { id: "nv1", body: "assets/chars/nv1/body.png", hair: "assets/chars/nv1/hair.png",
     region: { x: 296, y: 258, w: 264, h: 504 }, pinTop: 280, pinBot: 400, tipY: 742 }
 ];
-const CHAR_PLATE = { x: 185, y: 858 };  /* điểm neo (512,880) của khung rơi vào toạ độ tranh này */
-/* Ghi đè tạm để thử vị trí qua URL (?charx=223&chary=862) — gỡ khi PO chốt vị trí */
-try { const q = new URLSearchParams(location.search); if (q.has("charx")) CHAR_PLATE.x = parseFloat(q.get("charx")) || CHAR_PLATE.x; if (q.has("chary")) CHAR_PLATE.y = parseFloat(q.get("chary")) || CHAR_PLATE.y; } catch (e) {}
+const CHAR_PLATE = { x: 242, y: 838 };  /* điểm neo (512,880) của khung rơi vào toạ độ tranh này — PO chốt mốc E 2026-12-08: phải +3%, lùi sau 2% khỏi mặt nước */
 const CHAR_SCALE = 0.225;               /* px tranh cho mỗi px khung 1024 (hình cao 135px tranh) */
 const charCanvasEl = document.getElementById("charGL");
 const charGL = charCanvasEl ? charCanvasEl.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) : null;
