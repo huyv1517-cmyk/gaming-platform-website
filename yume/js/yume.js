@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 39;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 40;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -1142,17 +1142,6 @@ grassInit();
 grassResize();
 addEventListener("resize", grassResize);
 
-/* Bảng đọc số gió TẠM THỜI để chẩn đoán lỗi đung đưa: chỉ hiện
-   khi mở trang kèm ?winddebug=1 — gỡ ngay sau khi rõ nguyên nhân */
-if (new URLSearchParams(location.search).has("winddebug")) {
-  const wd = document.createElement("div");
-  wd.style.cssText = "position:fixed;left:8px;top:8px;z-index:99;background:rgba(0,0,0,.65);color:#0f0;font:12px monospace;padding:6px 8px;pointer-events:none;white-space:pre";
-  document.body.appendChild(wd);
-  setInterval(() => {
-    const t = performance.now() / 1000;
-    wd.textContent = "wind=" + windNow(t).toFixed(2) + " ep=" + windEp.dir + "/" + windEp.peak.toFixed(2) + "\ngw=" + grassGW.map(v => v.toFixed(2)).join("/") + " REDUCED=" + REDUCED;
-  }, 250);
-}
 
 function drawFireflies(t) {
   if (cur.nightF < 0.25) return;
