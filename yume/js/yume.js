@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 38;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 39;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -1015,7 +1015,6 @@ const GRASS_TEX = {
 /* [tex, x, y, w, h, lật, nhóm gió, biên độ px, lũy thừa, vùng chết gốc] — tọa độ tranh */
 const GRASS_PIECES = [
   ["core", 1446, 850, 560, 315, 0, 1, 4, 1.5, 0.40],
-  ["core", 298, 893, 430, 242, 1, 0, 4, 1.5, 0.40],
   ["left1", 52, 956, 280, 134, 0, 1, 7, 1.5, 0.35],
   ["left2", 242, 892, 300, 218, 0, 2, 7, 1.5, 0.35],
   ["left1", 317, 952, 350, 168, 1, 0, 7, 1.5, 0.35],
