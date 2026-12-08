@@ -381,7 +381,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 23;
+const ASSET_V = 24;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -1213,7 +1213,7 @@ async function initPetalsGL() {
   try {
     if (!petalCanvasEl || !window.SakuraGPU) return;
     const layer = new SakuraGPU(petalCanvasEl, window.PETAL_TEXTURES, {
-      count: REDUCED ? 60 : Math.max(40, Math.min(300, Math.round(170 * qDensity()))),
+      count: REDUCED ? 60 : Math.max(40, Math.min(300, Math.round(150 * qDensity()))),
       wind: 0.5
     });
     layer.spawnFn = (initial) => petalSpawnPoint(initial);
