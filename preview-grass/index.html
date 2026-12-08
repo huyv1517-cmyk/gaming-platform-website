@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YUME — Preview cỏ (tiếp xúc + tiền cảnh)</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b1020; font-family: system-ui, sans-serif; }
+  #stage { position:absolute; inset:0; overflow:hidden; }
+  #plate { position:absolute; display:block; }
+  #gl { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #panel {
+    position:absolute; top:10px; left:10px; z-index:10; color:#eef;
+    background:rgba(10,14,28,.72); border:1px solid rgba(255,255,255,.18);
+    border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.5;
+    backdrop-filter: blur(4px); max-width: 300px;
+  }
+  #panel .row { margin:4px 0; }
+  #panel .lbl { opacity:.75; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  button {
+    background:rgba(255,255,255,.10); color:#eef; border:1px solid rgba(255,255,255,.25);
+    border-radius:6px; padding:3px 9px; margin:1px 2px; cursor:pointer; font-size:12.5px;
+  }
+  button.on { background:#7fb4ff; color:#0b1020; border-color:#7fb4ff; font-weight:600; }
+  label { cursor:pointer; margin-right:8px; white-space:nowrap; }
+  #readout {
+    position:absolute; left:10px; bottom:10px; z-index:10; color:#cfe;
+    background:rgba(10,14,28,.6); border-radius:6px; padding:4px 9px; font-size:12px;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="plate" alt="">
+  <canvas id="gl"></canvas>
+</div>
+
+<div id="panel">
+  <div class="row"><span class="lbl">Pha</span><br>
+    <button data-phase="dawn">Dawn</button><button data-phase="day">Day</button><button data-phase="sunset">Sunset</button><button data-phase="night">Night</button>
+  </div>
+  <div class="row"><span class="lbl">Lớp cỏ</span><br>
+    <label><input type="checkbox" id="lyUnder" checked> Cỏ bẹt dưới</label>
+    <label><input type="checkbox" id="lyOver" checked> Ngọn che</label>
+    <label><input type="checkbox" id="lyTuft" checked> Cỏ tiền cảnh</label>
+  </div>
+  <div class="row"><span class="lbl">Gió</span><br>
+    <button data-wind="-1">← Trái</button><button data-wind="0">Lặng</button><button data-wind="1">Phải →</button><button data-wind="auto">Tự động</button>
+  </div>
+  <div class="row"><span class="lbl">Khung nhìn</span><br>
+    <button data-view="full">Toàn cảnh</button><button data-view="girl">Cận cô gái</button><button data-view="tuft">Cận cỏ tiền cảnh</button>
+  </div>
+</div>
+<div id="readout"></div>
+
+<script>
+"use strict";
+/* Preview cỏ YUME — dùng plate đã xóa cụm tĩnh (bản thử), nhân vật NV1 từ bản live,
+   thêm 3 lớp cỏ: cỏ bẹt dưới Body (tĩnh), ngọn cỏ che sau Hair (rung 18%),
+   cụm cỏ tiền cảnh (ghim gốc, rung theo gió chung). Chưa phải bản live. */
+const PLATE_W = 1920, PLATE_H = 1280, ANCHOR_Y = 0.35;
+const CHAR_PLATE = { x: 232, y: 872 }, CHAR_SCALE = 0.225, ANCHOR = { x: 512, y: 880 };
+const HAIR_REG = { x: 296, y: 258, w: 264, h: 504 }, HAIR_PIN_BOT = 400, HAIR_TIP = 742, HAIR_MAX = 100;
+const OVER_REG = { x: 250, y: 760, w: 560, h: 130 }, OVER_BASE = 884, OVER_TOP = 770, OVER_AMP = 0.18;
+const TUFT_RECT = { x: 20, y: 855, w: 350, h: 415 };  /* gốc (195, 1270) = gốc cụm cũ */
+const TUFT_MAX = 34;
+const PHASE_FILTER = {
+  dawn:   "brightness(1.000) saturate(1.000) hue-rotate(-2deg)",
+  day:    "brightness(1.050) saturate(1.020) hue-rotate(0deg)",
+  sunset: "brightness(1.000) saturate(1.100) hue-rotate(-8deg)",
+  night:  "brightness(0.530) saturate(0.770) hue-rotate(6deg)"
+};
+const LIVE = "https://huyv1517-cmyk.github.io/hvu-web/yume/assets/";
+
+const q = new URLSearchParams(location.search);
+const state = {
+  phase: q.get("phase") || "day",
+  windMode: q.get("wind") || "auto",
+  view: q.get("view") || "full",
+  freeze: q.get("freeze") === "1"
+};
+if (!PHASE_FILTER[state.phase]) state.phase = "day";
+const layersParam = q.get("layers");
+const layerOn = {
+  under: layersParam === null ? true : layersParam.includes("under"),
+  over:  layersParam === null ? true : layersParam.includes("over"),
+  tuft:  layersParam === null ? true : layersParam.includes("tuft")
+};
+
+/* ---------- gió có dấu dùng chung (scheduler giống bản live, rút gọn) ---------- */
+let gust = { dir: 1, peak: 0.8, t0: 0, dur: 24, gap: 0 };
+function scheduleGust(t) {
+  const dir = Math.random() < 0.7 ? 1 : -1;
+  const strong = Math.random() < 0.55;
+  gust = { dir, peak: dir * (strong ? 0.8 + Math.random() * 0.2 : 0.3 + Math.random() * 0.25), t0: t, dur: 16 + Math.random() * 24, gap: 2 + Math.random() * 4 };
+}
+function windNow(t) {
+  if (state.windMode === "-1") return -1;
+  if (state.windMode === "0") return 0;
+  if (state.windMode === "1") return 1;
+  const el = t - gust.t0;
+  if (el > gust.dur + gust.gap) scheduleGust(t);
+  if (el > gust.dur) return 0;
+  const ph = el / gust.dur;
+  const env = Math.sin(Math.min(1, ph) * Math.PI);
+  return gust.peak * env * (0.82 + 0.18 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1.7));
+}
+scheduleGust(0);
+
+/* ---------- bố cục cover-fit giống bản live ---------- */
+const plateImg = document.getElementById("plate");
+const canvas = document.getElementById("gl");
+const stage = document.getElementById("stage");
+let VW = 0, VH = 0, pScale = 1, pDX = 0, pDY = 0;
+function layout() {
+  VW = innerWidth; VH = innerHeight;
+  canvas.width = VW; canvas.height = VH;
+  pScale = Math.max(VW / PLATE_W, VH / PLATE_H);
+  pDX = (VW - PLATE_W * pScale) / 2;
+  pDY = -(PLATE_H * pScale - VH) * ANCHOR_Y;
+  plateImg.style.width = (PLATE_W * pScale) + "px";
+  plateImg.style.height = (PLATE_H * pScale) + "px";
+  plateImg.style.left = pDX + "px";
+  plateImg.style.top = pDY + "px";
+  applyView();
+}
+function plateToScreen(px, py) { return [pDX + px * pScale, pDY + py * pScale]; }
+function frameToPlate(fx, fy) { return [CHAR_PLATE.x + (fx - ANCHOR.x) * CHAR_SCALE, CHAR_PLATE.y + (fy - ANCHOR.y) * CHAR_SCALE]; }
+function applyView() {
+  if (state.view === "full") { stage.style.transform = ""; return; }
+  const target = state.view === "girl" ? [232, 800] : [195, 1080];
+  const [sx, sy] = plateToScreen(target[0], target[1]);
+  const s = state.view === "girl" ? 2.4 : 2.6;
+  stage.style.transformOrigin = sx + "px " + sy + "px";
+  stage.style.transform = "scale(" + s + ")";
+}
+
+/* ---------- WebGL ---------- */
+const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
+gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+const VS = "attribute vec2 aPos; attribute vec2 aUV; varying vec2 vUV; void main(){ vUV=aUV; gl_Position=vec4(aPos,0.0,1.0); }";
+const FS = "precision mediump float; varying vec2 vUV; uniform sampler2D uTex; void main(){ gl_FragColor=texture2D(uTex,vUV); }";
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const aPos = gl.getAttribLocation(prog, "aPos"), aUV = gl.getAttribLocation(prog, "aUV");
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aUV);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 16, 0);
+gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 16, 8);
+
+function loadTex(url, cross) {
+  const tex = gl.createTexture();
+  const img = new Image();
+  if (cross) img.crossOrigin = "anonymous";
+  img.onload = () => {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    tex.ready = true;
+  };
+  img.src = url;
+  return tex;
+}
+const texUnder = loadTex("assets/contact-under.webp");
+const texBody  = loadTex(LIVE + "chars/nv1/body.png", true);
+const texHair  = loadTex(LIVE + "chars/nv1/hair.png", true);
+const texOver  = loadTex("assets/blades-over.webp");
+const texTuft  = loadTex("assets/tuft.webp");
+
+function toClip(sx, sy) { return [sx / VW * 2 - 1, 1 - sy / VH * 2]; }
+function drawMesh(tex, cols, rows, posFn) {
+  if (!tex || !tex.ready) return;
+  const verts = [], idx = [];
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+    const [cx, cy, u, v] = posFn(i / cols, j / rows);
+    verts.push(cx, cy, u, v);
+  }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+  gl.deleteBuffer(ib);
+}
+function quadFrame(tex) {  /* quad toàn khung 1024, tĩnh */
+  drawMesh(tex, 1, 1, (u, v) => {
+    const [px, py] = frameToPlate(u * 1024, v * 1024);
+    const [sx, sy] = plateToScreen(px, py);
+    const [cx, cy] = toClip(sx, sy);
+    return [cx, cy, u, v];
+  });
+}
+
+const readout = document.getElementById("readout");
+let frame = 0;
+function render(tms) {
+  const t = state.freeze ? 2.0 : tms / 1000;
+  const wind = windNow(t);
+  layout();
+  gl.viewport(0, 0, VW, VH);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+
+  if (layerOn.under) quadFrame(texUnder);
+  quadFrame(texBody);
+  /* tóc: lưới trên vùng tóc của khung, ghim 280–400, nặng dần tới ngọn 742 */
+  drawMesh(texHair, 22, 34, (u, v) => {
+    const fx = HAIR_REG.x + u * HAIR_REG.w, fy = HAIR_REG.y + v * HAIR_REG.h;
+    let w = Math.min(1, Math.max(0, (fy - HAIR_PIN_BOT) / (HAIR_TIP - HAIR_PIN_BOT)));
+    w = Math.pow(w, 1.2);
+    const [px, py] = frameToPlate(fx + wind * HAIR_MAX * w, fy);
+    const [sx, sy] = plateToScreen(px, py);
+    const [cx, cy] = toClip(sx, sy);
+    return [cx, cy, (HAIR_REG.x + u * HAIR_REG.w) / 1024, (HAIR_REG.y + v * HAIR_REG.h) / 1024];
+  });
+  /* ngọn cỏ che: rung 18% của tóc, ghim ở gốc ngọn */
+  if (layerOn.over) drawMesh(texOver, 14, 8, (u, v) => {
+    const fx = OVER_REG.x + u * OVER_REG.w, fy = OVER_REG.y + v * OVER_REG.h;
+    const w = Math.min(1, Math.max(0, (OVER_BASE - fy) / (OVER_BASE - OVER_TOP)));
+    const [px, py] = frameToPlate(fx + wind * HAIR_MAX * OVER_AMP * w, fy);
+    const [sx, sy] = plateToScreen(px, py);
+    const [cx, cy] = toClip(sx, sy);
+    return [cx, cy, (OVER_REG.x + u * OVER_REG.w) / 1024, (OVER_REG.y + v * OVER_REG.h) / 1024];
+  });
+  /* cỏ tiền cảnh: ghim gốc ở đáy, ngọn lệch theo gió + rung phụ */
+  if (layerOn.tuft) drawMesh(texTuft, 14, 18, (u, v) => {
+    const px0 = TUFT_RECT.x + u * TUFT_RECT.w, py0 = TUFT_RECT.y + v * TUFT_RECT.h;
+    const vv = 1 - v;  /* 0 ở gốc (đáy), 1 ở ngọn */
+    const off = wind * TUFT_MAX * vv * vv + Math.sin(t * 1.6 + u * 5.0) * 3 * vv * vv * (0.35 + 0.65 * Math.abs(wind));
+    const [sx, sy] = plateToScreen(px0 + off, py0 - Math.abs(wind) * 5 * vv * vv);
+    const [cx, cy] = toClip(sx, sy);
+    return [cx, cy, u, v];
+  });
+
+  if ((frame++ & 15) === 0) readout.textContent = "pha: " + state.phase + " · gió: " + wind.toFixed(2) + " · lớp: " +
+    [layerOn.under && "dưới", layerOn.over && "ngọn", layerOn.tuft && "tiền cảnh"].filter(Boolean).join(", ");
+  requestAnimationFrame(render);
+}
+
+/* ---------- điều khiển ---------- */
+function setPhase(p) {
+  state.phase = p;
+  plateImg.src = "assets/plate-" + p + ".webp";
+  canvas.style.filter = PHASE_FILTER[p];
+  document.querySelectorAll("[data-phase]").forEach(b => b.classList.toggle("on", b.dataset.phase === p));
+}
+document.querySelectorAll("[data-phase]").forEach(b => b.addEventListener("click", () => setPhase(b.dataset.phase)));
+document.querySelectorAll("[data-wind]").forEach(b => b.addEventListener("click", () => {
+  state.windMode = b.dataset.wind;
+  document.querySelectorAll("[data-wind]").forEach(x => x.classList.toggle("on", x === b));
+}));
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+  state.view = b.dataset.view;
+  document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x === b));
+  applyView();
+}));
+document.getElementById("lyUnder").checked = layerOn.under;
+document.getElementById("lyOver").checked = layerOn.over;
+document.getElementById("lyTuft").checked = layerOn.tuft;
+document.getElementById("lyUnder").addEventListener("change", e => layerOn.under = e.target.checked);
+document.getElementById("lyOver").addEventListener("change", e => layerOn.over = e.target.checked);
+document.getElementById("lyTuft").addEventListener("change", e => layerOn.tuft = e.target.checked);
+document.querySelectorAll("[data-wind]").forEach(x => x.classList.toggle("on", x.dataset.wind === String(state.windMode)));
+document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === state.view));
+addEventListener("resize", layout);
+setPhase(state.phase);
+layout();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
