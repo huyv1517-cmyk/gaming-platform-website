@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 35;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 36;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -1016,7 +1016,6 @@ const GRASS_TEX = {
 const GRASS_PIECES = [
   ["core", 1446, 850, 560, 315, 0, 1, 3, 1.5, 0.40],
   ["core", 298, 893, 430, 242, 1, 0, 3, 1.5, 0.40],
-  ["core", 768, 891, 460, 259, 0, 2, 3, 1.5, 0.40],
   ["left1", 52, 956, 280, 134, 0, 1, 6, 1.5, 0.35],
   ["left2", 242, 892, 300, 218, 0, 2, 6, 1.5, 0.35],
   ["left1", 317, 952, 350, 168, 1, 0, 5, 1.5, 0.35],
@@ -1034,7 +1033,7 @@ const GRASS_PIECES = [
   ["flower1", 1618, 985, 72, 150, 0, 1, 6, 1.5, 0.40],
   ["flower2", 1864, 980, 70, 175, 1, 0, 6, 1.5, 0.40]
 ];
-const PHASE_DIM_G = { dawn: [0.95, 0.05], day: [1.0, 0.0], sunset: [0.88, 0.12], night: [0.58, 0.35] };
+const PHASE_DIM_G = { dawn: [0.95, 0.0], day: [1.0, 0.0], sunset: [0.88, 0.0], night: [0.70, 0.0] };
 const grassCanvasEl = document.getElementById("grassGL");
 const grassGL = grassCanvasEl ? grassCanvasEl.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) : null;
 let grassProg = null, grassLocPos = -1, grassLocUV = -1, grassLocDx = null, grassLocPow = null, grassLocDead = null, grassLocDim = null, grassLocDesat = null, grassIdxBuf = null;
