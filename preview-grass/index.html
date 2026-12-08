@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>YUME — Preview cỏ v6 (asset vẽ riêng, giấu gốc)</title>
+<title>YUME — Preview cỏ v7 (bụi phải thêm lá + hoa, bụi nhỏ có gió)</title>
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b1020; font-family: system-ui, sans-serif; }
   #stage { position:absolute; inset:0; overflow:hidden; }
@@ -68,6 +68,14 @@ const BLADES_RECT = { x: 1467, y: 770, w: 593, h: 380 };  /* lá dài phải, g�
 const PLUME_RECT  = { x: 1702, y: 800, w: 267, h: 340 };  /* bông phải, gốc (1835,1140) */
 const LEFT1_RECT  = { x: 45,  y: 951, w: 300, h: 144 };   /* cụm trái 1, gốc (150,1095) */
 const LEFT2_RECT  = { x: 292, y: 907, w: 280, h: 203 };   /* cụm trái 2, gốc (430,1110) */
+const LEFT2B_RECT = { x: 478, y: 951, w: 240, h: 174 };   /* cụm trái 2 (lật), gốc (600,1125) */
+const LEFT1B_RECT = { x: 566, y: 1016, w: 260, h: 124 };  /* cụm trái 1 (lật), gốc (735,1140) */
+const RBUSH_RECT  = { x: 1442, y: 983, w: 250, h: 182 };  /* bụi nhỏ chắn chân cụm phải, gốc (1565,1165) */
+const BLADE2_RECT = { x: 1467, y: 830, w: 302, h: 330 };  /* lá cong đậm, gốc (1690,1160) */
+const BLADE2B_RECT = { x: 1808, y: 890, w: 257, h: 280 }; /* lá cong (lật), gốc (1875,1170) */
+const BLADE3_RECT = { x: 1593, y: 845, w: 273, h: 300 };  /* lá đơn tông trung, gốc (1620,1145) */
+const FLOWER1_RECT = { x: 1618, y: 985, w: 72, h: 150 };  /* hoa tím, gốc (1655,1135) */
+const FLOWER2_RECT = { x: 1864, y: 980, w: 70, h: 175 };  /* hoa trắng (lật), gốc (1900,1155) */
 const PHASE_FILTER = {
   dawn:   "brightness(1.000) saturate(1.000) hue-rotate(-2deg)",
   day:    "brightness(1.050) saturate(1.020) hue-rotate(0deg)",
@@ -204,6 +212,10 @@ const texBlades = L1.loadTex("assets/drawn-blades.webp");
 const texPlumeD = L1.loadTex("assets/drawn-plume.webp");
 const texLeft1  = L1.loadTex("assets/drawn-left1.webp");
 const texLeft2  = L1.loadTex("assets/drawn-left2.webp");
+const texBlade2 = L1.loadTex("assets/drawn-blade2.webp");
+const texBlade3 = L1.loadTex("assets/drawn-blade3.webp");
+const texFlower1 = L1.loadTex("assets/drawn-flower1.webp");
+const texFlower2 = L1.loadTex("assets/drawn-flower2.webp");
 function quadFrame(L, tex) {
   L.drawMesh(tex, 1, 1, (u, v) => {
     const [px, py] = frameToPlate(u * 1024, v * 1024);
@@ -255,10 +267,18 @@ function render(tms) {
     return [cx, cy, (HAIR_REG.x + u * HAIR_REG.w) / 1024, (HAIR_REG.y + v * HAIR_REG.h) / 1024];
   });
   if (state.fg) {
-    quadPlate(L1, texLeft1, LEFT1_RECT);
-    quadPlate(L1, texLeft2, LEFT2_RECT);
+    bendPiece(L1, texLeft1, LEFT1_RECT, groupWind[1], 6, 1.5, false, 0.35);
+    bendPiece(L1, texLeft2, LEFT2_RECT, groupWind[2], 6, 1.5, false, 0.35);
+    bendPiece(L1, texLeft2, LEFT2B_RECT, groupWind[0], 5, 1.5, true, 0.35);
+    bendPiece(L1, texLeft1, LEFT1B_RECT, groupWind[2], 5, 1.5, true, 0.35);
+    bendPiece(L1, texLeft2, RBUSH_RECT, groupWind[1], 6, 1.5, false, 0.35);
     bendPiece(L1, texBlades, BLADES_RECT, groupWind[2], 12, 1.6, false, 0.25);
+    bendPiece(L1, texBlade3, BLADE3_RECT, groupWind[2], 11, 1.6, false, 0.25);
+    bendPiece(L1, texBlade2, BLADE2_RECT, groupWind[0], 13, 1.6, false, 0.25);
+    bendPiece(L1, texBlade2, BLADE2B_RECT, groupWind[1], 12, 1.6, true, 0.25);
     bendPiece(L1, texPlumeD, PLUME_RECT, groupWind[0], 14, 1.5, false, 0.3);
+    bendPiece(L1, texFlower1, FLOWER1_RECT, groupWind[1], 6, 1.5, false, 0.4);
+    bendPiece(L1, texFlower2, FLOWER2_RECT, groupWind[0], 6, 1.5, true, 0.4);
   }
   if ((frame++ & 15) === 0) readout.textContent = "pha: " + state.phase + " · gió: " + masterWind.toFixed(2) +
     " · nhóm cỏ: " + groupWind.map(g => g.toFixed(2)).join("/") + " · fps: " + fpsEMA.toFixed(0);
