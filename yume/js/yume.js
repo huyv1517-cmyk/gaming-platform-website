@@ -361,7 +361,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 21;
+const ASSET_V = 22;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -401,6 +401,7 @@ maskImg.onload = function () {
   maskLabels = new Uint8Array(MASK_W * MASK_H);
   for (let i = 0; i < maskLabels.length; i++) maskLabels[i] = data[i * 4];
   buildFlowerPts();
+  if (petalLayer && petalLayer.spawnFn) petalLayer.respawnAll();
   buildLakeClip();
   initStars();
 };
@@ -1170,6 +1171,24 @@ function draw(t) {
 const petalCanvasEl = document.getElementById("petalsGL");
 let petalLayer = null;
 let petalTintTick = 0;
+/* Điểm sinh hoa: lấy ngẫu nhiên một điểm thuộc vùng Hoa của
+   mặt nạ PO vẽ (flowerPts, toạ độ tỉ lệ tranh) rồi đổi sang
+   toạ độ màn hình bằng đúng phép cover-fit của plate. Lần
+   sinh đầu (initial) rải thêm một đoạn rơi xuống dưới tán
+   để cảnh không trống lúc mới mở; sinh lại thì bắt đầu ngay
+   trên tán hoa, rơi xuống rồi gió mới thổi bay ra. */
+function petalSpawnPoint(initial) {
+  if (!flowerPts.length) return null;
+  const pt = flowerPts[(Math.random() * flowerPts.length) | 0];
+  let x = plateX(pt.fx) + (Math.random() - 0.5) * 20;
+  let y = plateY(pt.fy) + (Math.random() - 0.5) * 12;
+  if (initial) {
+    const drop = Math.random() * Math.random() * H * 0.55;
+    y += drop;
+    x += drop * 0.35;
+  }
+  return { x, y };
+}
 async function initPetalsGL() {
   try {
     if (!petalCanvasEl || !window.SakuraGPU) return;
@@ -1177,9 +1196,11 @@ async function initPetalsGL() {
       count: REDUCED ? 60 : Math.max(40, Math.min(300, Math.round(170 * qDensity()))),
       wind: 0.5
     });
+    layer.spawnFn = (initial) => petalSpawnPoint(initial);
     await layer.init();
     layer.start();
     petalLayer = layer;
+    if (flowerPts.length) petalLayer.respawnAll();
   } catch (e) {
     console.warn("SakuraGPU không khởi động được:", e);
   }
