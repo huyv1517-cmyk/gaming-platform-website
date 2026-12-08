@@ -1,6 +1,4 @@
 /* ===== CHẨN ĐOÁN TẠM v27 (gỡ sau khi tìm ra lỗi) ===== */
-window.__errs = [];
-window.addEventListener("error", function (e) { if (window.__errs.length < 6) window.__errs.push(String(e.message || e.error || "?")); });
 "use strict";
 /* ============================================================
    YUME ゆめ — thế giới anime chill.
@@ -338,19 +336,6 @@ const TREES = {
   night:  "assets/plates/tree-night.webp"
 };
 const treeImgs = {};
-/* Lớp TÓC DÀI theo pha (v25): patch RGBA 480x300 tách từ tranh
-   tóc dài, đổ màu theo pha — nạp cùng pha với plate/lớp cây. */
-const HAIRS = {
-  dawn:   "assets/plates/hair-dawn.png",
-  day:    "assets/plates/hair-day.png",
-  sunset: "assets/plates/hair-sunset.png",
-  night:  "assets/plates/hair-night.png"
-};
-const hairImgs = {};
-function hairReady(name) {
-  const img = hairImgs[name];
-  return !!(img && img.complete && img.naturalWidth > 0);
-}
 /* Lớp cây cũng nạp theo yêu cầu cùng pha với plate (v9). */
 function treeReady(name) {
   const img = treeImgs[name];
@@ -368,11 +353,6 @@ function loadPhaseAssets(name) {
     const tImg = new Image();
     tImg.src = TREES[name];
     treeImgs[name] = tImg;
-  }
-  if (HAIRS[name] && !hairImgs[name]) {
-    const hImg = new Image();
-    hImg.src = HAIRS[name];
-    hairImgs[name] = hImg;
   }
 }
 /* Nạp nền các pha còn lại (đi qua loadPhaseAssets nên pha hiện
@@ -402,7 +382,7 @@ if (typeof requestIdleCallback === "function") {
    mặt nạ chưa nạp xong thì trả -1 → hiệu ứng tạm không sinh
    gợn/sao mới (hành vi an toàn).
    ============================================================ */
-const ASSET_V = 27;
+const ASSET_V = 28;
 const RG_SKY = 0, RG_FLOWER = 1, RG_TREE = 2, RG_MOUNTAIN = 3, RG_LAKE = 4, RG_GRASS = 5, RG_CHAR = 6;
 const MASK_W = 960, MASK_H = 640;
 let maskLabels = null;
@@ -884,47 +864,130 @@ function drawLakeReflect(t) {
   ctx.drawImage(reflectCanvas, 0, 0, W, H);
 }
 
-/* ---------- Lớp TÓC DÀI (v25 — kiến trúc PO chốt 2026-12-08) ----------
-   Tranh nền vẽ cô gái TÓC NGẮN ngang cổ: vai, lưng, váy đều là
-   tranh thật, không giấu gì bên dưới. Phần tóc dài từ cổ trở
-   xuống là lớp ảnh riêng (hair-<pha>.png — patch 480x300 đặt ở
-   toạ độ tranh (110, 630)), code uốn theo gió CÓ DẤU của
-   windNow: gió thổi chiều nào tóc bay chiều đó, ngọn tóc lệch
-   nhiều nhất, chân tóc (đường cổ) đứng yên. Khi tóc quét đi,
-   phần lộ ra là tranh thật nên không bao giờ có lỗi lấp nền. */
-const HAIR_BOX = { x: 110, y: 630, w: 480, h: 300, rootY: 144, botY: 208 };
-const hairCanvas = document.createElement("canvas");
-hairCanvas.width = HAIR_BOX.w;
-hairCanvas.height = HAIR_BOX.h;
-const hairCtx = hairCanvas.getContext("2d");
-/* Uốn một lớp tóc theo gió vào canvas đệm rồi vẽ đè lên cảnh */
-function drawHairOne(img, wind, alpha) {
-  const w = HAIR_BOX.w, h = HAIR_BOX.h;
-  hairCtx.clearRect(0, 0, w, h);
-  for (let y = 118; y < 228; y++) {
-    const f = Math.max(0, (y - HAIR_BOX.rootY) / (HAIR_BOX.botY - HAIR_BOX.rootY));
-    const sx = wind * 17 * Math.pow(f, 1.35);
-    const sy = -Math.abs(wind) * 5 * f * f;
-    const srcY = Math.min(h - 1, Math.max(0, Math.round(y - sy)));
-    hairCtx.drawImage(img, 0, srcY, w, 1, sx, y, w, 1);
-  }
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(hairCanvas, plateX(HAIR_BOX.x / PLATE_W), plateY(HAIR_BOX.y / PLATE_H), w * plateScale, h * plateScale);
-  ctx.restore();
+/* ---------- Nhân vật 2D + tóc WebGL (v28) ----------
+   Kiến trúc PO + ChatGPT chốt 2026-12-08, mẫu NV1 duyệt cùng
+   ngày: mỗi nhân vật = 2 PNG RGBA 1024x1024 chung khung tọa độ —
+   Body (thân + đầu + chân tóc cố định, 100% pixel vẽ thật) và
+   Hair (texture tóc riêng cho lưới biến dạng). Canvas WebGL
+   #charGL nằm giữa canvas cảnh và lớp hoa; khung 1024 được ánh
+   xạ vào toạ độ tranh bằng ĐÚNG phép cover-fit của plate
+   (plateDX/plateDY/plateScale) nên nhân vật bám tranh ở mọi
+   kích thước màn hình. Gió lấy từ windNow CÓ DẤU dùng chung với
+   cánh hoa: gió thổi chiều nào tóc bay chiều đó, dải chân tóc
+   (pinTop..pinBot) trọng số 0 đứng yên, ngọn tóc lệch tối đa
+   100px khung. Thêm nhân vật mới = thêm 1 mục vào CHARACTERS. */
+const CHARACTERS = [
+  { id: "nv1", body: "assets/chars/nv1/body.png", hair: "assets/chars/nv1/hair.png",
+    region: { x: 296, y: 258, w: 264, h: 504 }, pinTop: 280, pinBot: 400, tipY: 742 }
+];
+const CHAR_PLATE = { x: 185, y: 858 };  /* điểm neo (512,880) của khung rơi vào toạ độ tranh này */
+const CHAR_SCALE = 0.225;               /* px tranh cho mỗi px khung 1024 (hình cao 135px tranh) */
+const charCanvasEl = document.getElementById("charGL");
+const charGL = charCanvasEl ? charCanvasEl.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) : null;
+let charTexBody = null, charTexHair = null, charProg = null, charHairPos = null, charHairIdx = null, charHairCount = 0, charLocPos = -1, charLocUV = -1;
+const charHairBase = [];   /* [fx, fy, u, v, w] cho từng đỉnh lưới tóc */
+const CHAR_COLS = 22, CHAR_ROWS = 34, CHAR_MAX_SWAY = 100;
+function charFrameToClip(fx, fy, out, i) {
+  const px = CHAR_PLATE.x + (fx - 512) * CHAR_SCALE;
+  const py = CHAR_PLATE.y + (fy - 880) * CHAR_SCALE;
+  out[i] = ((plateDX + px * plateScale) / W) * 2 - 1;
+  out[i + 1] = 1 - ((plateDY + py * plateScale) / H) * 2;
 }
-/* Vẽ lớp tóc của pha hiện tại (crossfade khớp drawPlate/drawTreeLayer) */
-function drawHairLayer(t) {
-  if (!hairReady(platePhase)) return;
+function charMakeTex(img) {
+  const tx = charGL.createTexture();
+  charGL.bindTexture(charGL.TEXTURE_2D, tx);
+  charGL.texParameteri(charGL.TEXTURE_2D, charGL.TEXTURE_WRAP_S, charGL.CLAMP_TO_EDGE);
+  charGL.texParameteri(charGL.TEXTURE_2D, charGL.TEXTURE_WRAP_T, charGL.CLAMP_TO_EDGE);
+  charGL.texParameteri(charGL.TEXTURE_2D, charGL.TEXTURE_MIN_FILTER, charGL.LINEAR);
+  charGL.texParameteri(charGL.TEXTURE_2D, charGL.TEXTURE_MAG_FILTER, charGL.LINEAR);
+  charGL.pixelStorei(charGL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  charGL.texImage2D(charGL.TEXTURE_2D, 0, charGL.RGBA, charGL.RGBA, charGL.UNSIGNED_BYTE, img);
+  return tx;
+}
+function charInit() {
+  if (!charGL) return;
+  const vs = "attribute vec2 aPos; attribute vec2 aUV; varying vec2 vUV; void main(){ vUV=aUV; gl_Position=vec4(aPos,0.0,1.0); }";
+  const fs = "precision mediump float; uniform sampler2D uTex; varying vec2 vUV; void main(){ gl_FragColor=texture2D(uTex,vUV); }";
+  function sh(type, s) { const o = charGL.createShader(type); charGL.shaderSource(o, s); charGL.compileShader(o); return o; }
+  charProg = charGL.createProgram();
+  charGL.attachShader(charProg, sh(charGL.VERTEX_SHADER, vs));
+  charGL.attachShader(charProg, sh(charGL.FRAGMENT_SHADER, fs));
+  charGL.linkProgram(charProg);
+  charGL.useProgram(charProg);
+  charLocPos = charGL.getAttribLocation(charProg, "aPos");
+  charLocUV = charGL.getAttribLocation(charProg, "aUV");
+  charGL.enable(charGL.BLEND);
+  charGL.blendFunc(charGL.ONE, charGL.ONE_MINUS_SRC_ALPHA);
+  const def = CHARACTERS[0];
+  const R = def.region;
+  for (let r = 0; r <= CHAR_ROWS; r++) for (let c = 0; c <= CHAR_COLS; c++) {
+    const fx = R.x + (R.w * c) / CHAR_COLS, fy = R.y + (R.h * r) / CHAR_ROWS;
+    const w = Math.min(1, Math.max(0, (fy - def.pinBot) / (def.tipY - def.pinBot)));
+    charHairBase.push(fx, fy, fx / 1024, fy / 1024, w);
+  }
+  const nv = (CHAR_ROWS + 1) * (CHAR_COLS + 1);
+  charHairPos = new Float32Array(nv * 4);
+  const idx = [];
+  for (let r = 0; r < CHAR_ROWS; r++) for (let c = 0; c < CHAR_COLS; c++) {
+    const a = r * (CHAR_COLS + 1) + c, b = a + 1, d = a + CHAR_COLS + 1, e = d + 1;
+    idx.push(a, b, d, b, e, d);
+  }
+  charHairIdx = new Uint16Array(idx);
+  charHairCount = idx.length;
+  const ib = new Image();
+  ib.onload = function () { charTexBody = charMakeTex(ib); };
+  ib.src = def.body;
+  const ih = new Image();
+  ih.onload = function () { charTexHair = charMakeTex(ih); };
+  ih.src = def.hair;
+}
+function charResize() {
+  if (!charGL) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  charCanvasEl.width = Math.round(innerWidth * dpr);
+  charCanvasEl.height = Math.round(innerHeight * dpr);
+}
+function charDrawQuad(tex, x0, y0, x1, y1) {
+  const p = new Float32Array(8), uv = new Float32Array([x0 / 1024, y0 / 1024, x1 / 1024, y0 / 1024, x0 / 1024, y1 / 1024, x1 / 1024, y1 / 1024]);
+  charFrameToClip(x0, y0, p, 0); charFrameToClip(x1, y0, p, 2); charFrameToClip(x0, y1, p, 4); charFrameToClip(x1, y1, p, 6);
+  const loc = charLocPos, luv = charLocUV;
+  const bp = charGL.createBuffer(); charGL.bindBuffer(charGL.ARRAY_BUFFER, bp); charGL.bufferData(charGL.ARRAY_BUFFER, p, charGL.STREAM_DRAW);
+  charGL.enableVertexAttribArray(loc); charGL.vertexAttribPointer(loc, 2, charGL.FLOAT, false, 0, 0);
+  const bu = charGL.createBuffer(); charGL.bindBuffer(charGL.ARRAY_BUFFER, bu); charGL.bufferData(charGL.ARRAY_BUFFER, uv, charGL.STATIC_DRAW);
+  charGL.enableVertexAttribArray(luv); charGL.vertexAttribPointer(luv, 2, charGL.FLOAT, false, 0, 0);
+  charGL.bindTexture(charGL.TEXTURE_2D, tex);
+  charGL.drawArrays(charGL.TRIANGLE_STRIP, 0, 4);
+  charGL.deleteBuffer(bp); charGL.deleteBuffer(bu);
+}
+function drawCharGL(t) {
+  if (!charGL || !charProg || !charTexBody || !charTexHair) return;
+  charGL.viewport(0, 0, charCanvasEl.width, charCanvasEl.height);
+  charGL.clearColor(0, 0, 0, 0);
+  charGL.clear(charGL.COLOR_BUFFER_BIT);
+  charDrawQuad(charTexBody, 0, 0, 1024, 1024);
   const wind = windNow(t);
-  if (plateFade < 1 && platePrev && hairReady(platePrev)) {
-    const e = plateFade * plateFade * (3 - 2 * plateFade);
-    drawHairOne(hairImgs[platePrev], wind, 1 - e);
-    drawHairOne(hairImgs[platePhase], wind, e);
-  } else {
-    drawHairOne(hairImgs[platePhase], wind, 1);
+  const nv = (CHAR_ROWS + 1) * (CHAR_COLS + 1);
+  for (let vi = 0; vi < nv; vi++) {
+    const fx = charHairBase[vi * 5], fy = charHairBase[vi * 5 + 1], w = charHairBase[vi * 5 + 4];
+    const dx = wind * CHAR_MAX_SWAY * w + Math.sin(t * 1.4 + fy * 0.02) * 3.5 * w;
+    const dy = -Math.abs(wind) * 10 * w * w;
+    charFrameToClip(fx + dx, fy + dy, charHairPos, vi * 4);
+    charHairPos[vi * 4 + 2] = charHairBase[vi * 5 + 2];
+    charHairPos[vi * 4 + 3] = charHairBase[vi * 5 + 3];
   }
+  const loc = charLocPos, luv = charLocUV;
+  const bp = charGL.createBuffer(); charGL.bindBuffer(charGL.ARRAY_BUFFER, bp); charGL.bufferData(charGL.ARRAY_BUFFER, charHairPos, charGL.STREAM_DRAW);
+  /* Buffer xen kẽ: aPos = 2 float đầu, aUV = 2 float sau của mỗi đỉnh */
+  charGL.enableVertexAttribArray(loc); charGL.vertexAttribPointer(loc, 2, charGL.FLOAT, false, 16, 0);
+  charGL.enableVertexAttribArray(luv); charGL.vertexAttribPointer(luv, 2, charGL.FLOAT, false, 16, 8);
+  const bi = charGL.createBuffer(); charGL.bindBuffer(charGL.ELEMENT_ARRAY_BUFFER, bi); charGL.bufferData(charGL.ELEMENT_ARRAY_BUFFER, charHairIdx, charGL.STATIC_DRAW);
+  charGL.bindTexture(charGL.TEXTURE_2D, charTexHair);
+  charGL.drawElements(charGL.TRIANGLES, charHairCount, charGL.UNSIGNED_SHORT, 0);
+  charGL.deleteBuffer(bp); charGL.deleteBuffer(bi);
 }
+charInit();
+charResize();
+addEventListener("resize", charResize);
 
 function drawFireflies(t) {
   if (cur.nightF < 0.25) return;
@@ -1037,7 +1100,9 @@ function update(dt, t) {
       const b = 1.05 - 0.52 * cur.nightF - 0.05 * cur.sunsetF;
       const s2 = 1.02 - 0.25 * cur.nightF + 0.08 * cur.sunsetF;
       const hDeg = -8 * cur.sunsetF + 6 * cur.nightF;
-      petalCanvasEl.style.filter = "brightness(" + b.toFixed(3) + ") saturate(" + s2.toFixed(3) + ") hue-rotate(" + hDeg.toFixed(1) + "deg)";
+      const tintStr = "brightness(" + b.toFixed(3) + ") saturate(" + s2.toFixed(3) + ") hue-rotate(" + hDeg.toFixed(1) + "deg)";
+      petalCanvasEl.style.filter = tintStr;
+      if (charCanvasEl) charCanvasEl.style.filter = tintStr;
     }
   }
 
@@ -1090,7 +1155,7 @@ function draw(t) {
   drawFireflies(t);
   if (rainOn) drawRain(lastDt);
   drawTreeLayer();
-  drawHairLayer(t);
+  drawCharGL(t);
   if (bloomThisFrame) compositeBloom();
   /* Grade màu toàn cảnh theo thời khắc — nước phim riêng từng buổi */
   ctx.fillStyle = css(cur.grade, cur.gradeA);
@@ -1517,19 +1582,3 @@ window.YUME = {
   isRainOn() { return rainOn; }
 };
 
-/* ===== Lớp chẩn đoán tạm: trạng thái nạp plate + lỗi runtime ===== */
-(function () {
-  const d = document.createElement("div");
-  d.id = "diagBox";
-  d.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.78);color:#7dff8a;font:11px/1.5 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap;pointer-events:none";
-  document.body.appendChild(d);
-  setInterval(function () {
-    const parts = [];
-    for (const p of ["dawn", "day", "sunset", "night"]) {
-      const im = plateImgs[p];
-      parts.push(p + ":" + (im ? (im.naturalWidth + "x" + im.naturalHeight + (im.complete ? "/ok" : "/loading")) : "none"));
-    }
-    const hi = hairImgs[platePhase];
-    d.textContent = "DIAG phase=" + platePhase + " fade=" + plateFade.toFixed(2) + "\n" + parts.join("  ") + "\nhair:" + (hi ? hi.naturalWidth : "none") + " errs: " + (window.__errs.join(" | ") || "0");
-  }, 800);
-})();

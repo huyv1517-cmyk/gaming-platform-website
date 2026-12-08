@@ -17,6 +17,16 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
+    z-index: 2;
+    transition: filter 1.6s linear;
+  }
+  /* v28: lớp nhân vật WebGL — trên canvas cảnh, dưới lớp hoa */
+  #charGL {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
     z-index: 1;
     transition: filter 1.6s linear;
   }
@@ -34,6 +44,9 @@
 
 <!-- Canvas vẽ toàn bộ cảnh: trời, núi, hồ, cây anh đào... -->
 <canvas id="skyCanvas"></canvas>
+
+<!-- Lớp nhân vật 2D + tóc WebGL (v28): Body/Hair tách lớp, uốn theo gió -->
+<canvas id="charGL" aria-hidden="true"></canvas>
 
 <!-- Lớp cánh hoa WebGL2 (SakuraGPU): GPU instancing, vẽ bởi js/sakura-gl.js -->
 <canvas id="petalsGL" aria-hidden="true"></canvas>
@@ -118,7 +131,7 @@
 </section>
 
 <script src="js/sakura-gl.js?v=27"></script>
-<script src="js/yume.js?v=27"></script>
+<script src="js/yume.js?v=28"></script>
 <script src="js/mixer.js?v=14"></script>
 </body>
 </html>
