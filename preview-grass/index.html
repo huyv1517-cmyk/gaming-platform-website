@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>YUME — Preview cỏ v2 (bố cục mới)</title>
+<title>YUME — Preview cỏ v4 (phương án B)</title>
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b1020; font-family: system-ui, sans-serif; }
   #stage { position:absolute; inset:0; overflow:hidden; }
   #plate { position:absolute; display:block; }
-  #gl { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #gl, #gl2 { position:absolute; inset:0; width:100%; height:100%; display:block; }
   #panel {
     position:absolute; top:10px; left:10px; z-index:10; color:#eef;
     background:rgba(10,14,28,.72); border:1px solid rgba(255,255,255,.18);
@@ -33,6 +33,7 @@
 <div id="stage">
   <img id="plate" alt="">
   <canvas id="gl"></canvas>
+  <canvas id="gl2"></canvas>
 </div>
 
 <div id="panel">
@@ -40,11 +41,10 @@
     <button data-phase="dawn">Dawn</button><button data-phase="day">Day</button><button data-phase="sunset">Sunset</button><button data-phase="night">Night</button>
   </div>
   <div class="row"><span class="lbl">Tiếp xúc dưới cô gái</span><br>
-    <button data-contact="a">A · chỉ bóng</button><button data-contact="off">Tắt</button>
+    <button data-contact="a">A · bóng tách điểm tì</button><button data-contact="off">Tắt</button>
   </div>
-  <div class="row"><span class="lbl">Cỏ tiền cảnh</span><br>
-    <label><input type="checkbox" id="lyLow" checked> Cỏ thấp trái</label>
-    <label><input type="checkbox" id="lyTuft" checked> Cụm cao phải</label>
+  <div class="row"><span class="lbl">Cỏ tiền cảnh (B)</span><br>
+    <label><input type="checkbox" id="lyFg" checked> Bật lớp cỏ B</label>
   </div>
   <div class="row"><span class="lbl">Gió</span><br>
     <button data-wind="-1">← Trái</button><button data-wind="0">Lặng</button><button data-wind="1">Phải →</button><button data-wind="auto">Tự động</button>
@@ -57,27 +57,24 @@
 
 <script>
 "use strict";
-/* Preview cỏ YUME v2 — bố cục mới:
-   - Trái dưới: cỏ thấp thưa (lá cong xanh, không bông kem), plate đã xóa cụm tĩnh + bông sót.
-   - Phải dưới: cụm cỏ cao (master riêng), gốc (1760,1278), biến dạng cong liên tục v^1.7,
-     3 nhóm lá trễ khác nhau theo gió chung, KHÔNG lật sprite theo dấu gió.
-   - Dưới cô gái: A = chỉ bóng tiếp xúc nhỏ; B = A + 3 ngọn ngắn sát gấu váy. */
+/* Preview cỏ YUME v4 — phương án B đã duyệt tĩnh:
+   - Cỏ tiền cảnh dựng từ lá gốc của chính plate từng pha (canvas riêng gl2, KHÔNG lọc màu pha
+     vì texture đã mang tông của pha đó).
+   - Chỉ 3 mảnh chuyển động: nhóm lá dài + 2 bông — mỗi mảnh một ghim ở chân, cong tăng dần,
+     3 nhóm gió trễ khác nhau. Phần còn lại (cỏ thấp, lá tối chắn chân, nhóm trái) là lớp tĩnh. */
 const PLATE_W = 1920, PLATE_H = 1280, ANCHOR_Y = 0.35;
 const CHAR_PLATE = { x: 232, y: 872 }, CHAR_SCALE = 0.225, ANCHOR = { x: 512, y: 880 };
 const HAIR_REG = { x: 296, y: 258, w: 264, h: 504 }, HAIR_PIN_BOT = 400, HAIR_TIP = 742, HAIR_MAX = 100;
-const BLADES_REG = { x: 250, y: 760, w: 560, h: 130 }, BLADES_BASE = 884, BLADES_TOP = 770, BLADES_AMP = 0.18;
-const TUFT_RECT = { x: 1650, y: 968, w: 270, h: 310 };   /* gốc (1785, 1278) — chừa khoảng thở cạnh rễ */
-const BASE_RECT = { x: 1605, y: 1190, w: 360, h: 95 };    /* lá nền che nhẹ gốc cụm */
-const TUFT_MAX = 22;
-const LOW_RECT = { x: 0, y: 1080, w: 640, h: 200 };
-const LOW_MAX = 10;
+const STATIC_RECT = { x: 0, y: 880, w: 1920, h: 400 };
+const TALL_RECT  = { x: 1696, y: 1026, w: 323, h: 252 };   /* mảnh lá dài, lật ngang */
+const PLUME1_RECT = { x: 1732, y: 962, w: 147, h: 211 };
+const PLUME2_RECT = { x: 1848, y: 1046, w: 96, h: 137 };   /* lật ngang */
 const PHASE_FILTER = {
   dawn:   "brightness(1.000) saturate(1.000) hue-rotate(-2deg)",
   day:    "brightness(1.050) saturate(1.020) hue-rotate(0deg)",
   sunset: "brightness(1.000) saturate(1.100) hue-rotate(-8deg)",
   night:  "brightness(0.530) saturate(0.770) hue-rotate(6deg)"
 };
-const TUFT_TINT = { dawn: [0.93, 0.96, 1.0], day: [1, 1, 1], sunset: [0.96, 0.93, 0.97], night: [0.60, 0.66, 0.92] };
 const LIVE = "https://huyv1517-cmyk.github.io/hvu-web/yume/assets/";
 
 const q = new URLSearchParams(location.search);
@@ -86,15 +83,12 @@ const state = {
   windMode: q.get("wind") || "auto",
   view: q.get("view") || "full",
   contact: q.get("contact") || "a",
+  fg: q.get("fg") !== "0",
   freeze: q.get("freeze") === "1"
 };
 if (!PHASE_FILTER[state.phase]) state.phase = "day";
-const layerOn = {
-  low:  q.get("low") !== "0",
-  tuft: q.get("tuft") !== "0"
-};
 
-/* ---------- gió: đích theo chế độ; các nhóm lá đuổi theo với độ trễ riêng ---------- */
+/* ---------- gió chung + 3 nhóm trễ ---------- */
 let gust = { dir: 1, peak: 0.8, t0: 0, dur: 24, gap: 0 };
 function scheduleGust(t) {
   const dir = Math.random() < 0.7 ? 1 : -1;
@@ -112,36 +106,23 @@ function windTarget(t) {
   return gust.peak * env * (0.82 + 0.18 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1.7));
 }
 scheduleGust(0);
-/* trạng thái gió đã làm mượt: master cho tóc, 3 nhóm cho cỏ tiền cảnh */
 let masterWind = 0;
 const groupWind = [0, 0, 0];
-const GROUP_RATE = [2.4, 1.5, 0.95];        /* tốc độ đuổi theo gió đích (1/s) */
-const GROUP_FLUTTER = [1.9, 1.35, 0.9];     /* rung phụ riêng từng nhóm */
+const GROUP_RATE = [2.4, 1.5, 0.95];
 function stepWind(dt, t) {
   const target = windTarget(t);
   masterWind += (target - masterWind) * (1 - Math.exp(-dt * 3.5));
   for (let k = 0; k < 3; k++) groupWind[k] += (target - groupWind[k]) * (1 - Math.exp(-dt * GROUP_RATE[k]));
 }
-function groupWindAt(u, t) {
-  /* trộn mượt 3 nhóm theo cột u, cộng rung phụ rất nhẹ */
-  let sum = 0, wsum = 0;
-  for (let k = 0; k < 3; k++) {
-    const c = (k + 0.5) / 3;
-    const w = Math.max(0, 1 - Math.abs(u - c) * 3);
-    const fl = Math.sin(t * GROUP_FLUTTER[k] + k * 2.1) * 0.035 * Math.abs(groupWind[k]);
-    sum += w * (groupWind[k] + fl); wsum += w;
-  }
-  return wsum > 0 ? sum / wsum : groupWind[1];
-}
 
-/* ---------- bố cục cover-fit giống bản live ---------- */
+/* ---------- bố cục cover-fit ---------- */
 const plateImg = document.getElementById("plate");
-const canvas = document.getElementById("gl");
 const stage = document.getElementById("stage");
 let VW = 0, VH = 0, pScale = 1, pDX = 0, pDY = 0;
+const canvases = [document.getElementById("gl"), document.getElementById("gl2")];
 function layout() {
   VW = innerWidth; VH = innerHeight;
-  canvas.width = VW; canvas.height = VH;
+  for (const c of canvases) { c.width = VW; c.height = VH; }
   pScale = Math.max(VW / PLATE_W, VH / PLATE_H);
   pDX = (VW - PLATE_W * pScale) / 2;
   pDY = -(PLATE_H * pScale - VH) * ANCHOR_Y;
@@ -162,86 +143,95 @@ function applyView() {
   stage.style.transform = "scale(" + s + ")";
 }
 
-/* ---------- WebGL ---------- */
-const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
-gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-const VS = "attribute vec2 aPos; attribute vec2 aUV; varying vec2 vUV; void main(){ vUV=aUV; gl_Position=vec4(aPos,0.0,1.0); }";
-const FS = "precision mediump float; varying vec2 vUV; uniform sampler2D uTex; uniform vec3 uTint; void main(){ vec4 c=texture2D(uTex,vUV); gl_FragColor=vec4(c.rgb*uTint, c.a); }";
-function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
-const prog = gl.createProgram();
-gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-gl.linkProgram(prog); gl.useProgram(prog);
-const aPos = gl.getAttribLocation(prog, "aPos"), aUV = gl.getAttribLocation(prog, "aUV");
-const uTint = gl.getUniformLocation(prog, "uTint");
-const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aUV);
-gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 16, 0);
-gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 16, 8);
-
-function loadTex(url, cross) {
-  const tex = gl.createTexture();
-  const img = new Image();
-  if (cross) img.crossOrigin = "anonymous";
-  img.onload = () => {
+/* ---------- WebGL: hai lớp độc lập ---------- */
+function makeLayer(canvasEl) {
+  const gl = canvasEl.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const VS = "attribute vec2 aPos; attribute vec2 aUV; varying vec2 vUV; void main(){ vUV=aUV; gl_Position=vec4(aPos,0.0,1.0); }";
+  const FS = "precision mediump float; varying vec2 vUV; uniform sampler2D uTex; void main(){ gl_FragColor=texture2D(uTex,vUV); }";
+  function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const aPos = gl.getAttribLocation(prog, "aPos"), aUV = gl.getAttribLocation(prog, "aUV");
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aUV);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 16, 0);
+  gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 16, 8);
+  function loadTex(url, cross) {
+    const tex = gl.createTexture();
+    const img = new Image();
+    if (cross) img.crossOrigin = "anonymous";
+    img.onload = () => {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      tex.ready = true;
+    };
+    img.src = url;
+    return tex;
+  }
+  function drawMesh(tex, cols, rows, posFn) {
+    if (!tex || !tex.ready) return;
+    const verts = [], idx = [];
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+      const [cx, cy, u, v] = posFn(i / cols, j / rows);
+      verts.push(cx, cy, u, v);
+    }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    tex.ready = true;
-  };
-  img.src = url;
-  return tex;
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+    gl.deleteBuffer(ib);
+  }
+  return { gl, loadTex, drawMesh };
 }
-const texShadow = loadTex("assets/contact-a2.webp");
-const texBody   = loadTex(LIVE + "chars/nv1/body.png", true);
-const texHair   = loadTex(LIVE + "chars/nv1/hair.png", true);
-const texBlades = loadTex("assets/contact-blades.webp");
-const texTuft   = loadTex("assets/tuft2.webp");
-const texBase   = loadTex("assets/baseroot.webp");
-const texLow    = loadTex("assets/lowgrass.webp");
-
+const L1 = makeLayer(canvases[0]);   /* nhân vật + bóng (có lọc màu pha qua CSS) */
+const L2 = makeLayer(canvases[1]);   /* cỏ B — texture native theo pha, không lọc */
 function toClip(sx, sy) { return [sx / VW * 2 - 1, 1 - sy / VH * 2]; }
-function drawMesh(tex, cols, rows, posFn, tint) {
-  if (!tex || !tex.ready) return;
-  gl.uniform3f(uTint, tint[0], tint[1], tint[2]);
-  const verts = [], idx = [];
-  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
-    const [cx, cy, u, v] = posFn(i / cols, j / rows);
-    verts.push(cx, cy, u, v);
-  }
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-    const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
-    idx.push(a, b, c, b, d, c);
-  }
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
-  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
-  gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
-  gl.deleteBuffer(ib);
+
+const texShadow = L1.loadTex("assets/contact-a2.webp");
+const texBody   = L1.loadTex(LIVE + "chars/nv1/body.png", true);
+const texHair   = L1.loadTex(LIVE + "chars/nv1/hair.png", true);
+const texStatic = {}, texTall = {}, texPlume = {};
+for (const p of ["dawn", "day", "sunset", "night"]) {
+  texStatic[p] = L2.loadTex("assets/fg-static-" + p + ".webp");
+  texTall[p]   = L2.loadTex("assets/fg-tall-" + p + ".webp");
+  texPlume[p]  = L2.loadTex("assets/fg-plume-" + p + ".webp");
 }
-const WHITE = [1, 1, 1];
-function quadFrame(tex) {
-  drawMesh(tex, 1, 1, (u, v) => {
+function quadFrame(L, tex) {
+  L.drawMesh(tex, 1, 1, (u, v) => {
     const [px, py] = frameToPlate(u * 1024, v * 1024);
     const [sx, sy] = plateToScreen(px, py);
     const [cx, cy] = toClip(sx, sy);
     return [cx, cy, u, v];
-  }, WHITE);
+  });
 }
-function bendMesh(tex, rect, maxOff, tint, t) {
-  /* cong liên tục: lệch = gió-nhóm(u) * maxOff * v^1.7, gốc v=0 đứng yên, không lật sprite */
-  drawMesh(tex, 18, 24, (u, v) => {
-    const px0 = rect.x + u * rect.w, py0 = rect.y + v * rect.h;
-    const vv = 1 - v;
-    const off = groupWindAt(u, t) * maxOff * Math.pow(vv, 1.7);
-    const [sx, sy] = plateToScreen(px0 + off, py0 - Math.abs(off) * 0.12);
+function quadPlate(L, tex, rect) {
+  L.drawMesh(tex, 1, 1, (u, v) => {
+    const [sx, sy] = plateToScreen(rect.x + u * rect.w, rect.y + v * rect.h);
     const [cx, cy] = toClip(sx, sy);
     return [cx, cy, u, v];
-  }, tint);
+  });
+}
+function bendPiece(L, tex, rect, windVal, maxOff, power, flip) {
+  /* ghim ở chân mảnh: vùng chết 15% dưới, lệch tăng dần theo lũy thừa; không lật sprite */
+  L.drawMesh(tex, 12, 16, (u, v) => {
+    const vv = Math.min(1, Math.max(0, ((1 - v) - 0.15) / 0.85));
+    const off = windVal * maxOff * Math.pow(vv, power);
+    const [sx, sy] = plateToScreen(rect.x + u * rect.w + off, rect.y + v * rect.h - Math.abs(off) * 0.1);
+    const [cx, cy] = toClip(sx, sy);
+    return [cx, cy, flip ? 1 - u : u, v];
+  });
 }
 
 const readout = document.getElementById("readout");
@@ -251,16 +241,14 @@ function render(tms) {
   const dt = Math.min(0.05, Math.max(0.001, (tms - lastT) / 1000 || 0.016));
   lastT = tms;
   fpsEMA += ((1 / dt) - fpsEMA) * 0.05;
-  if (!state.freeze) stepWind(dt, t); else { masterWind = windTarget(t); for (let k = 0; k < 3; k++) groupWind[k] = windTarget(t); }
+  if (!state.freeze) stepWind(dt, t);
+  else { masterWind = windTarget(t); for (let k = 0; k < 3; k++) groupWind[k] = windTarget(t); }
   layout();
-  gl.viewport(0, 0, VW, VH);
-  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  const tint = TUFT_TINT[state.phase];
-
-  if (layerOn.low) bendMesh(texLow, LOW_RECT, LOW_MAX, tint, t);
-  if (state.contact !== "off") quadFrame(texShadow);
-  quadFrame(texBody);
-  drawMesh(texHair, 22, 34, (u, v) => {
+  /* lớp nhân vật */
+  L1.gl.viewport(0, 0, VW, VH); L1.gl.clearColor(0, 0, 0, 0); L1.gl.clear(L1.gl.COLOR_BUFFER_BIT);
+  if (state.contact !== "off") quadFrame(L1, texShadow);
+  quadFrame(L1, texBody);
+  L1.drawMesh(texHair, 22, 34, (u, v) => {
     const fx = HAIR_REG.x + u * HAIR_REG.w, fy = HAIR_REG.y + v * HAIR_REG.h;
     let w = Math.min(1, Math.max(0, (fy - HAIR_PIN_BOT) / (HAIR_TIP - HAIR_PIN_BOT)));
     w = Math.pow(w, 1.2);
@@ -268,19 +256,17 @@ function render(tms) {
     const [sx, sy] = plateToScreen(px, py);
     const [cx, cy] = toClip(sx, sy);
     return [cx, cy, (HAIR_REG.x + u * HAIR_REG.w) / 1024, (HAIR_REG.y + v * HAIR_REG.h) / 1024];
-  }, WHITE);
-  if (state.contact === "b") drawMesh(texBlades, 14, 8, (u, v) => {
-    const fx = BLADES_REG.x + u * BLADES_REG.w, fy = BLADES_REG.y + v * BLADES_REG.h;
-    const w = Math.min(1, Math.max(0, (BLADES_BASE - fy) / (BLADES_BASE - BLADES_TOP)));
-    const [px, py] = frameToPlate(fx + masterWind * HAIR_MAX * BLADES_AMP * w, fy);
-    const [sx, sy] = plateToScreen(px, py);
-    const [cx, cy] = toClip(sx, sy);
-    return [cx, cy, (BLADES_REG.x + u * BLADES_REG.w) / 1024, (BLADES_REG.y + v * BLADES_REG.h) / 1024];
-  }, WHITE);
-  if (layerOn.tuft) { bendMesh(texTuft, TUFT_RECT, TUFT_MAX, tint, t); bendMesh(texBase, BASE_RECT, 5, tint, t); }
-
+  });
+  /* lớp cỏ B */
+  L2.gl.viewport(0, 0, VW, VH); L2.gl.clearColor(0, 0, 0, 0); L2.gl.clear(L2.gl.COLOR_BUFFER_BIT);
+  if (state.fg) {
+    quadPlate(L2, texStatic[state.phase], STATIC_RECT);
+    bendPiece(L2, texTall[state.phase], TALL_RECT, groupWind[0], 13, 1.6, true);
+    bendPiece(L2, texPlume[state.phase], PLUME1_RECT, groupWind[1], 16, 1.5, false);
+    bendPiece(L2, texPlume[state.phase], PLUME2_RECT, groupWind[2], 15, 1.5, true);
+  }
   if ((frame++ & 15) === 0) readout.textContent = "pha: " + state.phase + " · gió: " + masterWind.toFixed(2) +
-    " · tiếp xúc: " + state.contact.toUpperCase() + " · fps: " + fpsEMA.toFixed(0);
+    " · nhóm cỏ: " + groupWind.map(g => g.toFixed(2)).join("/") + " · fps: " + fpsEMA.toFixed(0);
   requestAnimationFrame(render);
 }
 
@@ -288,7 +274,7 @@ function render(tms) {
 function setPhase(p) {
   state.phase = p;
   plateImg.src = "assets/plate-" + p + ".webp";
-  canvas.style.filter = PHASE_FILTER[p];
+  canvases[0].style.filter = PHASE_FILTER[p];
   document.querySelectorAll("[data-phase]").forEach(b => b.classList.toggle("on", b.dataset.phase === p));
 }
 document.querySelectorAll("[data-phase]").forEach(b => b.addEventListener("click", () => setPhase(b.dataset.phase)));
@@ -305,10 +291,9 @@ document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click"
   document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x === b));
   applyView();
 }));
-const lyLow = document.getElementById("lyLow"), lyTuft = document.getElementById("lyTuft");
-lyLow.checked = layerOn.low; lyTuft.checked = layerOn.tuft;
-lyLow.addEventListener("change", e => layerOn.low = e.target.checked);
-lyTuft.addEventListener("change", e => layerOn.tuft = e.target.checked);
+const lyFg = document.getElementById("lyFg");
+lyFg.checked = state.fg;
+lyFg.addEventListener("change", e => state.fg = e.target.checked);
 document.querySelectorAll("[data-wind]").forEach(x => x.classList.toggle("on", x.dataset.wind === String(state.windMode)));
 document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === state.view));
 document.querySelectorAll("[data-contact]").forEach(x => x.classList.toggle("on", x.dataset.contact === state.contact));
