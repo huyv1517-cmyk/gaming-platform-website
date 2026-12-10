@@ -667,3 +667,17 @@ body.ui-hidden #showUiBtn { opacity: 1; visibility: visible; }
     z-index: 22;
   }
 }
+
+/* PO 2026-12-10 22:51: desktop bảng to hơn, căn giữa màn hình, rộng 70% */
+@media (min-width: 721px) {
+  #mixerPanel {
+    left: 50%;
+    right: auto;
+    top: 50%;
+    width: 70vw;
+    max-height: calc(100dvh - 170px);
+    translate: -50% calc(-50% - 10px);
+  }
+  #mixerPanel.open { translate: -50% -50%; }
+  #mixerPanel .channel-grid { grid-template-columns: repeat(5, 1fr); }
+}
