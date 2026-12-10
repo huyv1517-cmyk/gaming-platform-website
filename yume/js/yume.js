@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 43;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 44;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();

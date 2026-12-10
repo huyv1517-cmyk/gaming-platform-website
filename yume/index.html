@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>YUME ゆめ — a small dream world</title>
 <meta name="description" content="YUME ゆめ — a dreamy anime world drawn entirely with code. Drift through dawn, day, sunset and night.">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 <link rel="stylesheet" href="css/responsive.css?v=9">
 <style>
   /* v20: lớp cánh hoa WebGL2 (SakuraGPU) — nằm trên canvas cảnh
@@ -72,11 +72,10 @@
   <header class="ui-top">
     <div class="logo">YUME <span class="logo-jp">ゆめ</span></div>
 
-    <!-- 3 công tắc âm thanh: nhạc lofi / âm môi trường / mưa -->
-    <div class="sound-group" role="group" aria-label="Sound toggles">
-      <button type="button" class="sound-btn" data-sound="music" aria-pressed="false">Music</button>
-      <button type="button" class="sound-btn" data-sound="ambience" aria-pressed="false">Ambience</button>
-      <button type="button" class="sound-btn" data-sound="rain" aria-pressed="false">Rain</button>
+    <!-- v44: Âm thanh mở bảng căn giữa; Ẩn giao diện để ngắm cảnh -->
+    <div class="ui-tools">
+      <button type="button" id="soundPanelBtn" class="ui-tool-btn" aria-expanded="false" aria-controls="mixerPanel">Âm thanh</button>
+      <button type="button" id="hideUiBtn" class="ui-tool-btn">Ẩn giao diện</button>
     </div>
   </header>
 
@@ -108,7 +107,15 @@
 
 <!-- Panel YUME Focus: mixer 10 kênh kiểu Defonic, preset, hẹn giờ.
      Nội dung thẻ kênh + preset do js/mixer.js tự dựng vào 2 container. -->
-<section id="mixerPanel" aria-label="YUME Focus — sound mixer">
+<section id="mixerPanel" aria-label="Âm thanh và YUME Focus">
+  <div class="sound-row">
+    <div class="sound-group" role="group" aria-label="Sound toggles">
+      <button type="button" class="sound-btn" data-sound="music" aria-pressed="false">Music</button>
+      <button type="button" class="sound-btn" data-sound="ambience" aria-pressed="false">Ambience</button>
+      <button type="button" class="sound-btn" data-sound="rain" aria-pressed="false">Rain</button>
+    </div>
+    <button type="button" id="soundPanelClose" class="panel-close" aria-label="Đóng bảng âm thanh" title="Đóng">✕</button>
+  </div>
   <div class="mixer-head">
     <span class="mixer-title">YUME <em>Focus</em></span>
     <div class="master-ctrl">
@@ -146,8 +153,11 @@
   </div>
 </section>
 
+<button type="button" id="showUiBtn">Hiện giao diện</button>
+
 <script src="js/sakura-gl.js?v=27"></script>
-<script src="js/yume.js?v=43"></script>
+<script src="js/yume.js?v=44"></script>
 <script src="js/mixer.js?v=14"></script>
+<script src="js/ui.js?v=44"></script>
 </body>
 </html>
