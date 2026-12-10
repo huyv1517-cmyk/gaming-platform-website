@@ -655,3 +655,15 @@ body.ui-hidden #showUiBtn { opacity: 1; visibility: visible; }
 @media (prefers-reduced-motion: reduce) {
   #mixerPanel, .ui, #showUiBtn { transition: none; }
 }
+
+/* Sửa sau QA preview 2026-12-10: hint không bị hàng pha che;
+   mobile nút đổi nhân vật nằm trên hàng pha, luôn bấm được */
+.hint { max-width: min(30vw, 340px); line-height: 1.5; }
+@media (max-width: 720px) {
+  .char-switch {
+    position: fixed;
+    left: 12px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 22;
+  }
+}
