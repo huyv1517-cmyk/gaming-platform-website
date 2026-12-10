@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 42;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 43;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -878,15 +878,24 @@ function drawLakeReflect(t) {
    100px khung. Thêm nhân vật mới = thêm 1 mục vào CHARACTERS. */
 const CHARACTERS = [
   { id: "nv1", body: "assets/chars/nv1/body.png", hair: "assets/chars/nv1/hair.png",
-    region: { x: 296, y: 258, w: 264, h: 504 }, pinTop: 280, pinBot: 400, tipY: 742 }
+    region: { x: 296, y: 258, w: 264, h: 504 }, pinTop: 280, pinBot: 400, tipY: 742, sway: 100 },
+  /* NV2 bob áo len (PO chốt mẫu C + duyệt preview 2026-12-10): dáng thấp
+     tròn trịa hơn, bob ngắn nên biên độ tóc nhỏ hơn tóc dài */
+  { id: "nv2", body: "assets/chars/nv2/body.png", hair: "assets/chars/nv2/hair.png",
+    region: { x: 262, y: 284, w: 238, h: 247 }, pinTop: 300, pinBot: 380, tipY: 494, sway: 45 }
 ];
+/* Nhân vật đang hiện: nhớ lựa chọn của PO qua localStorage */
+let charCur = CHARACTERS[0];
+try {
+  const savedChar = CHARACTERS.find(c => c.id === localStorage.getItem("yume-char"));
+  if (savedChar) charCur = savedChar;
+} catch (e) { /* localStorage bị chặn thì giữ mặc định NV1 */ }
 const CHAR_PLATE = { x: 232, y: 872 };  /* điểm neo (512,880) của khung rơi vào toạ độ tranh này — PO chốt mốc G 2026-12-08 (phương án Tổng Điều Phối đề xuất): phải +2,5%, về phía người xem, váy bám cỏ không khe sáng */
 const CHAR_SCALE = 0.225;               /* px tranh cho mỗi px khung 1024 (hình cao 135px tranh) */
 const charCanvasEl = document.getElementById("charGL");
 const charGL = charCanvasEl ? charCanvasEl.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) : null;
-let charTexBody = null, charTexHair = null, charTexShadow = null, charProg = null, charHairPos = null, charHairIdx = null, charHairCount = 0, charLocPos = -1, charLocUV = -1;
-const charHairBase = [];   /* [fx, fy, u, v, w] cho từng đỉnh lưới tóc */
-const CHAR_COLS = 22, CHAR_ROWS = 34, CHAR_MAX_SWAY = 100;
+let charTexShadow = null, charProg = null, charHairPos = null, charHairIdx = null, charHairCount = 0, charLocPos = -1, charLocUV = -1;
+const CHAR_COLS = 22, CHAR_ROWS = 34;
 function charFrameToClip(fx, fy, out, i) {
   const px = CHAR_PLATE.x + (fx - 512) * CHAR_SCALE;
   const py = CHAR_PLATE.y + (fy - 880) * CHAR_SCALE;
@@ -918,12 +927,22 @@ function charInit() {
   charLocUV = charGL.getAttribLocation(charProg, "aUV");
   charGL.enable(charGL.BLEND);
   charGL.blendFunc(charGL.ONE, charGL.ONE_MINUS_SRC_ALPHA);
-  const def = CHARACTERS[0];
-  const R = def.region;
-  for (let r = 0; r <= CHAR_ROWS; r++) for (let c = 0; c <= CHAR_COLS; c++) {
-    const fx = R.x + (R.w * c) / CHAR_COLS, fy = R.y + (R.h * r) / CHAR_ROWS;
-    const w = Math.min(1, Math.max(0, (fy - def.pinBot) / (def.tipY - def.pinBot)));
-    charHairBase.push(fx, fy, fx / 1024, fy / 1024, w);
+  /* Nạp sẵn mọi nhân vật: texture + lưới tóc riêng từng người,
+     đổi nhân vật là hiện ngay không chờ tải */
+  for (const def of CHARACTERS) {
+    const R = def.region;
+    def.hairBase = [];   /* [fx, fy, u, v, w] cho từng đỉnh lưới tóc */
+    for (let r = 0; r <= CHAR_ROWS; r++) for (let c = 0; c <= CHAR_COLS; c++) {
+      const fx = R.x + (R.w * c) / CHAR_COLS, fy = R.y + (R.h * r) / CHAR_ROWS;
+      const w = Math.min(1, Math.max(0, (fy - def.pinBot) / (def.tipY - def.pinBot)));
+      def.hairBase.push(fx, fy, fx / 1024, fy / 1024, w);
+    }
+    const ib = new Image();
+    ib.onload = function () { def.texBody = charMakeTex(ib); };
+    ib.src = def.body;
+    const ih = new Image();
+    ih.onload = function () { def.texHair = charMakeTex(ih); };
+    ih.src = def.hair;
   }
   const nv = (CHAR_ROWS + 1) * (CHAR_COLS + 1);
   charHairPos = new Float32Array(nv * 4);
@@ -934,12 +953,6 @@ function charInit() {
   }
   charHairIdx = new Uint16Array(idx);
   charHairCount = idx.length;
-  const ib = new Image();
-  ib.onload = function () { charTexBody = charMakeTex(ib); };
-  ib.src = def.body;
-  const ih = new Image();
-  ih.onload = function () { charTexHair = charMakeTex(ih); };
-  ih.src = def.hair;
   /* Bóng tiếp xúc A2 (PO chốt ở preview cỏ): khung 1024 đầy đủ,
      vẽ dưới Body để cô gái bám đất — 3 điểm tì tách riêng */
   const isd = new Image();
@@ -965,21 +978,21 @@ function charDrawQuad(tex, x0, y0, x1, y1) {
   charGL.deleteBuffer(bp); charGL.deleteBuffer(bu);
 }
 function drawCharGL(t) {
-  if (!charGL || !charProg || !charTexBody || !charTexHair) return;
+  if (!charGL || !charProg || !charCur.texBody || !charCur.texHair) return;
   charGL.viewport(0, 0, charCanvasEl.width, charCanvasEl.height);
   charGL.clearColor(0, 0, 0, 0);
   charGL.clear(charGL.COLOR_BUFFER_BIT);
   if (charTexShadow) charDrawQuad(charTexShadow, 0, 0, 1024, 1024);
-  charDrawQuad(charTexBody, 0, 0, 1024, 1024);
+  charDrawQuad(charCur.texBody, 0, 0, 1024, 1024);
   const wind = windNow(t);
   const nv = (CHAR_ROWS + 1) * (CHAR_COLS + 1);
   for (let vi = 0; vi < nv; vi++) {
-    const fx = charHairBase[vi * 5], fy = charHairBase[vi * 5 + 1], w = charHairBase[vi * 5 + 4];
-    const dx = wind * CHAR_MAX_SWAY * w + Math.sin(t * 1.4 + fy * 0.02) * 3.5 * w;
+    const fx = charCur.hairBase[vi * 5], fy = charCur.hairBase[vi * 5 + 1], w = charCur.hairBase[vi * 5 + 4];
+    const dx = wind * charCur.sway * w + Math.sin(t * 1.4 + fy * 0.02) * 3.5 * w;
     const dy = -Math.abs(wind) * 10 * w * w;
     charFrameToClip(fx + dx, fy + dy, charHairPos, vi * 4);
-    charHairPos[vi * 4 + 2] = charHairBase[vi * 5 + 2];
-    charHairPos[vi * 4 + 3] = charHairBase[vi * 5 + 3];
+    charHairPos[vi * 4 + 2] = charCur.hairBase[vi * 5 + 2];
+    charHairPos[vi * 4 + 3] = charCur.hairBase[vi * 5 + 3];
   }
   const loc = charLocPos, luv = charLocUV;
   const bp = charGL.createBuffer(); charGL.bindBuffer(charGL.ARRAY_BUFFER, bp); charGL.bufferData(charGL.ARRAY_BUFFER, charHairPos, charGL.STREAM_DRAW);
@@ -987,12 +1000,18 @@ function drawCharGL(t) {
   charGL.enableVertexAttribArray(loc); charGL.vertexAttribPointer(loc, 2, charGL.FLOAT, false, 16, 0);
   charGL.enableVertexAttribArray(luv); charGL.vertexAttribPointer(luv, 2, charGL.FLOAT, false, 16, 8);
   const bi = charGL.createBuffer(); charGL.bindBuffer(charGL.ELEMENT_ARRAY_BUFFER, bi); charGL.bufferData(charGL.ELEMENT_ARRAY_BUFFER, charHairIdx, charGL.STATIC_DRAW);
-  charGL.bindTexture(charGL.TEXTURE_2D, charTexHair);
+  charGL.bindTexture(charGL.TEXTURE_2D, charCur.texHair);
   charGL.drawElements(charGL.TRIANGLES, charHairCount, charGL.UNSIGNED_SHORT, 0);
   charGL.deleteBuffer(bp); charGL.deleteBuffer(bi);
 }
 charInit();
 charResize();
+/* Nút tròn góc dưới trái: bấm xoay vòng nhân vật, nhớ lựa chọn */
+const charSwitchBtn = document.getElementById("charSwitch");
+if (charSwitchBtn) charSwitchBtn.addEventListener("click", function () {
+  charCur = CHARACTERS[(CHARACTERS.indexOf(charCur) + 1) % CHARACTERS.length];
+  try { localStorage.setItem("yume-char", charCur.id); } catch (e) { /* bỏ qua nếu bị chặn */ }
+});
 addEventListener("resize", charResize);
 
 /* ---------- Cỏ tiền cảnh vẽ riêng (v35) ----------

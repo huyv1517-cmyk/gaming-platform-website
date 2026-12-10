@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>YUME ゆめ — a small dream world</title>
 <meta name="description" content="YUME ゆめ — a dreamy anime world drawn entirely with code. Drift through dawn, day, sunset and night.">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 <link rel="stylesheet" href="css/responsive.css?v=9">
 <style>
   /* v20: lớp cánh hoa WebGL2 (SakuraGPU) — nằm trên canvas cảnh
@@ -84,6 +84,8 @@
   <p id="quoteEl" class="quote">the sky is dreaming with you</p>
 
   <footer class="ui-bottom">
+    <!-- Đổi nhân vật ngồi bên hồ: bấm để xoay vòng, web nhớ lựa chọn -->
+    <button type="button" id="charSwitch" class="char-switch" aria-label="Đổi nhân vật" title="Đổi nhân vật">⇄</button>
     <p class="hint">click the lake · drag the clouds · make a wish on the sky</p>
 
     <!-- Chọn thời khắc: bình minh / ngày / hoàng hôn / đêm / tự động theo giờ máy -->
@@ -145,7 +147,7 @@
 </section>
 
 <script src="js/sakura-gl.js?v=27"></script>
-<script src="js/yume.js?v=42"></script>
+<script src="js/yume.js?v=43"></script>
 <script src="js/mixer.js?v=14"></script>
 </body>
 </html>

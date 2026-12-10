@@ -476,3 +476,22 @@ body.panel-collapsed .ui { padding-bottom: 64px; }
   #masterVol { width: 64px; }
   .ft-display { font-size: 1.05rem; min-width: 54px; }
 }
+
+/* Nút đổi nhân vật: tròn nhỏ góc dưới trái, cùng chất kính với hàng pill */
+.char-switch {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 17px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(30, 20, 60, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background 0.25s ease, transform 0.15s ease;
+}
+.char-switch:hover { background: rgba(30, 20, 60, 0.38); }
+.char-switch:active { transform: scale(0.92); }
