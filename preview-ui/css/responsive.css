@@ -1,0 +1,33 @@
+/* ============================================================
+   YUME ゆめ — responsive: UI co gọn trên màn hình nhỏ.
+   Canvas luôn toàn màn hình ở mọi kích thước.
+   ============================================================ */
+
+/* Tablet nhỏ / điện thoại ngang */
+@media (max-width: 760px) {
+  .quote {
+    top: 28%;
+    font-size: clamp(1.1rem, 5.4vw, 1.5rem);
+  }
+  .ui-bottom {
+    flex-direction: column-reverse; /* pill thời khắc lên trên, gợi ý xuống dưới */
+    align-items: center;
+    gap: 8px;
+  }
+  .hint {
+    padding-bottom: 0;
+    text-align: center;
+    font-size: 0.72rem;
+  }
+  .time-pills { justify-content: center; }
+}
+
+/* Điện thoại nhỏ */
+@media (max-width: 480px) {
+  .ui { padding: 12px; }
+  .logo { font-size: 1.1rem; letter-spacing: 0.2em; }
+  .sound-btn { font-size: 0.74rem; padding: 7px 12px; }
+  .pill { font-size: 0.78rem; padding: 8px 13px; }
+  .quote { top: 24%; width: 94vw; }
+  .hint { letter-spacing: 0.08em; }
+}
