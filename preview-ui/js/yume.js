@@ -1335,20 +1335,22 @@ function update(dt, t) {
    cuối (bloom, grade). Mọi lớp đều neo theo toạ độ tranh. */
 /* Chẩn đoán lớp trắng mờ (preview): ?diag=1 hiện nút bật/tắt
    fog / grade / bloom / grain / vignette để xác định nguyên nhân. */
-const DIAG = { on: /[?&]diag=1/.test(location.search), fog: true, grade: true, bloom: true };
+const DIAG = { on: /[?&]diag=1/.test(location.search), fog: false, grade: false, bloom: false };
+/* Grain + Vignette tắt mặc định cùng Fog/Grade/Bloom (anh Huy: "off hết thì đẹp") */
+document.querySelectorAll(".grain, #vignette").forEach((el) => { el.style.display = "none"; });
 if (DIAG.on) {
   const bar = document.createElement("div");
   bar.style.cssText = "position:fixed;left:10px;top:64px;z-index:60;display:flex;gap:6px;flex-wrap:wrap";
   [["fog", "Fog"], ["grade", "Grade"], ["bloom", "Bloom"]].forEach(([k, label]) => {
     const b = document.createElement("button");
-    b.textContent = label + ": on";
+    b.textContent = label + ": off";
     b.style.cssText = "font:12px sans-serif;padding:5px 10px;border-radius:999px;border:1px solid #fff;background:rgba(20,12,40,.55);color:#fff;cursor:pointer";
     b.onclick = () => { DIAG[k] = !DIAG[k]; b.textContent = label + ": " + (DIAG[k] ? "on" : "off"); };
     bar.appendChild(b);
   });
   [["grain", ".grain", "Grain"], ["vignette", "#vignette", "Vignette"]].forEach(([k, sel, label]) => {
     const b = document.createElement("button");
-    b.textContent = label + ": on";
+    b.textContent = label + ": off";
     b.style.cssText = "font:12px sans-serif;padding:5px 10px;border-radius:999px;border:1px solid #fff;background:rgba(20,12,40,.55);color:#fff;cursor:pointer";
     b.onclick = () => {
       const el = document.querySelector(sel);
