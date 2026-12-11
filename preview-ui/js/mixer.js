@@ -173,6 +173,7 @@
     let orderPos = 0;     /* vị trí hiện tại trong PIANO_ORDER */
     let loopCount = 0;    /* bài hiện tại đã lặp lại mấy lần */
     let playing = false;
+    let paused = false;
     let fading = false;
     let fadeTimer = null;
 
@@ -253,6 +254,8 @@
     }
     return {
       start() {
+        if (playing && !paused) return;   /* đang phát rồi: không chồng deck */
+        paused = false;
         sceneSync('music', true);
         if (!decks) {
           decks = [makeDeck(), makeDeck()];
@@ -270,6 +273,7 @@
       },
       stop() {
         playing = false;
+        paused = false;
         fading = false;
         clearTimeout(fadeTimer);
         if (decks) decks.forEach((d) => d.el.pause());
@@ -277,7 +281,7 @@
         setLabel();
       },
       /* Master Pause dùng: chỉ dừng file, giữ nguyên vị trí playlist */
-      pauseFiles() { if (decks) decks.forEach((d) => d.el.pause()); }
+      pauseFiles() { paused = true; if (decks) decks.forEach((d) => d.el.pause()); }
     };
   }
 
@@ -325,15 +329,20 @@
       id: 'noise', name: 'Focus Noise', icon: '🎧', level: 0.55,
       build(c, out) {
         let nodes = [];
+        let running = false;
         return {
           start() {
+            if (running) return;   /* áp preset/Play nhiều lần không cộng lớp noise */
+            running = true;
             const src = noiseSrc('pink', 3);               /* pink noise êm, át tạp âm */
             const lp = filt('lowpass', 1200, 0.4);
             src.connect(lp); lp.connect(out);
             src.start();
             nodes = [src, lp];
+            this._srcCount = 1;
           },
-          stop() { stopNodes(nodes); nodes = []; }
+          stop() { running = false; stopNodes(nodes); nodes = []; this._srcCount = 0; },
+          pauseFiles() { /* Master Pause suspend AudioContext là đủ, một nguồn duy nhất */ }
         };
       }
     }
@@ -430,7 +439,7 @@
       restoredPending = false;
       const badge = document.getElementById('mixBadge');
       if (badge) badge.hidden = true;
-      if (!anyOn()) showToast('Chọn một kênh âm thanh để bắt đầu nhé');
+      if (!anyOn()) showToast('Pick a sound channel to begin');
     } else {
       /* V5: dừng cả các thẻ <audio> đang phát file — nếu chỉ suspend
          AudioContext thì file vẫn chạy ngầm và lệch vị trí khi mở lại */
@@ -456,7 +465,7 @@
     clearPreset();
   }
   function doSleepFade() {
-    showToast('Sleep timer: đang tắt dần… chúc ngủ ngon 🌙');
+    showToast('Sleep timer: fading out… good night 🌙');
     const fadeSec = 10;
     if (masterGain && actx) {
       if (actx.state === 'suspended') actx.resume();
@@ -480,7 +489,7 @@
     const mins = parseInt(sleepSel.value, 10) || 0;
     if (mins > 0) {
       sleepTimeout = setTimeout(doSleepFade, mins * 60000);
-      showToast('Sleep timer: tắt sau ' + mins + ' phút');
+      showToast('Sleep timer: off in ' + mins + ' min');
     }
   });
 
@@ -519,12 +528,12 @@
       if (pomoPhase === 'focus') {
         pomoPhase = 'break';
         secondsLeft = breakMin * 60;
-        showToast('Hết giờ tập trung — nghỉ ' + breakMin + ' phút thôi ☕');
+        showToast('Focus done — take a ' + breakMin + ' min break ☕');
       } else {
         pomoPhase = 'focus';
         secondsLeft = focusMin * 60;
         pomoStop();
-        showToast('Hết giờ nghỉ — sẵn sàng cho phiên mới? 🌸');
+        showToast('Break over — ready for a new session? 🌸');
       }
     }
     renderPomo();
@@ -550,23 +559,39 @@
   document.querySelectorAll('.ft-mode').forEach((b) => b.addEventListener('click', () => {
     const parts = b.dataset.pomo.split('/');
     focusMin = parseInt(parts[0], 10); breakMin = parseInt(parts[1], 10);
+    if (typeof syncPomoFields === 'function') syncPomoFields();
     document.querySelectorAll('.ft-mode').forEach((x) => x.classList.toggle('active', x === b));
     pomoStop();
     pomoPhase = 'focus';
     secondsLeft = focusMin * 60;
     renderPomo();
   }));
-  const ftCustom = document.getElementById('ftCustom');
-  if (ftCustom) ftCustom.addEventListener('change', () => {
-    const v = Math.max(1, Math.min(240, parseInt(ftCustom.value, 10) || 25));
-    focusMin = v;
-    breakMin = Math.max(1, Math.round(v / 5));
-    document.querySelectorAll('.ft-mode').forEach((x) => x.classList.remove('active'));
-    pomoStop();
-    pomoPhase = 'focus';
-    secondsLeft = focusMin * 60;
-    renderPomo();
-  });
+  const ftFocus = document.getElementById('ftFocusMin');
+  const ftBreak = document.getElementById('ftBreakMin');
+  function syncPomoFields() {
+    if (ftFocus) ftFocus.value = focusMin;
+    if (ftBreak) ftBreak.value = breakMin;
+  }
+  function onPomoField() {
+    const fv = parseInt(ftFocus && ftFocus.value, 10);
+    const bv = parseInt(ftBreak && ftBreak.value, 10);
+    if (!(fv >= 1 && fv <= 240) || !(bv >= 1 && bv <= 120)) {
+      showToast('Focus 1–240 min, Break 1–120 min');
+      syncPomoFields();
+      return;
+    }
+    focusMin = fv; breakMin = bv;
+    document.querySelectorAll('.ft-mode').forEach((x) =>
+      x.classList.toggle('active', x.dataset.pomo === fv + '/' + bv));
+    if (!pomoRunning) {
+      pomoPhase = 'focus';
+      secondsLeft = focusMin * 60;
+      renderPomo();
+    }
+  }
+  if (ftFocus) ftFocus.addEventListener('change', onPomoField);
+  if (ftBreak) ftBreak.addEventListener('change', onPomoField);
+  syncPomoFields();
   renderPomo();
 
   /* ---------------- Lưu mix của tôi (localStorage) ---------------- */
@@ -577,8 +602,8 @@
     CHANNELS.forEach((ch) => { data.channels[ch.id] = { on: ch.on, level: ch.level }; });
     try {
       localStorage.setItem(MIX_KEY, JSON.stringify(data));
-      showToast('Đã lưu mix của bạn 💾');
-    } catch (e) { showToast('Trình duyệt không cho lưu mix'); }
+      showToast('Your mix is saved 💾');
+    } catch (e) { showToast('The browser blocked saving the mix'); }
   });
   function restoreMix() {
     let data = null;
@@ -605,7 +630,7 @@
     restoredPending = anyOn();
     if (restoredPending) {
       const badge = document.getElementById('mixBadge');
-      if (badge) { badge.hidden = false; badge.textContent = 'Mix đã khôi phục — bấm Play để nghe'; }
+      if (badge) { badge.hidden = false; badge.textContent = 'Mix restored — press Play to listen'; }
     }
   }
 
@@ -684,6 +709,29 @@
       }
     });
   });
+
+  /* Chẩn đoán nguồn đang phát từng kênh (QA lỗi trùng lớp audio) */
+  window.__yumeSources = function () {
+    const out = {};
+    CHANNELS.forEach((ch) => {
+      let n = 0;
+      if (ch.inst && ch.inst._srcCount !== undefined) n = ch.inst._srcCount;
+      else if (ch.on && ch.inst) n = 1;
+      out[ch.id] = { on: ch.on, sources: n };
+    });
+    return out;
+  };
+
+  /* Móc test cho QA: áp preset + master toggle từ bên ngoài */
+  window.__yumeTest = {
+    preset: function (name) {
+      const p = PRESETS.find((x) => x.name === name);
+      if (p) applyPreset(p);
+    },
+    master: masterToggle,
+    sources: window.__yumeSources,
+    playing: function () { return masterPlaying; }
+  };
 
   restoreMix();
   syncMasterBtn();

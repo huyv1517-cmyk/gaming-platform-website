@@ -343,7 +343,7 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 43;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 44;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
@@ -674,16 +674,17 @@ function initStars() {
 initStars();
 function starTwinkle(t) {
   if (cur.nightF < 0.04) return;
-  const stride = qLevel >= 2 ? 2 : 1;
+  /* Preview sửa sao chớp: vẽ MỌI sao mỗi frame (bỏ stride cách
+     frame gây chớp tắt/bật 30Hz ở qLevel>=2), alpha dao động
+     hẹp + nhịp chậm để nhấp nháy nhẹ, mượt, ổn định vị trí. */
   for (let i = 0; i < twinkleStars.length; i++) {
-    if (stride > 1 && (i + frameNo) % stride !== 0) continue;
     const s = twinkleStars[i];
-    const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.p);
-    const a = cur.nightF * (0.12 + 0.88 * tw * tw);
+    const tw = 0.5 + 0.5 * Math.sin(t * s.sp * 0.55 + s.p);
+    const a = cur.nightF * (0.38 + 0.62 * tw * tw);
     if (a < 0.03) continue;
     const x = plateX(s.fx), y = plateY(s.fy);
     if (s.bright) {
-      const sz = 9 + tw * 6;
+      const sz = 10 + tw * 3;
       ctx.save();
       ctx.globalAlpha = a;
       ctx.drawImage(spriteStar, x - sz, y - sz, sz * 2, sz * 2);
@@ -1326,6 +1327,33 @@ function update(dt, t) {
    ứng phía sau cây bị cây che) → HOA (v10: PO chốt hoa KHÔNG
    bị cây che — hoa vẽ sau lớp cây) → nhân vật → các lớp phủ
    cuối (bloom, grade). Mọi lớp đều neo theo toạ độ tranh. */
+/* Chẩn đoán lớp trắng mờ (preview): ?diag=1 hiện nút bật/tắt
+   fog / grade / bloom / grain / vignette để xác định nguyên nhân. */
+const DIAG = { on: /[?&]diag=1/.test(location.search), fog: true, grade: true, bloom: true };
+if (DIAG.on) {
+  const bar = document.createElement("div");
+  bar.style.cssText = "position:fixed;left:10px;top:64px;z-index:60;display:flex;gap:6px;flex-wrap:wrap";
+  [["fog", "Fog"], ["grade", "Grade"], ["bloom", "Bloom"]].forEach(([k, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label + ": on";
+    b.style.cssText = "font:12px sans-serif;padding:5px 10px;border-radius:999px;border:1px solid #fff;background:rgba(20,12,40,.55);color:#fff;cursor:pointer";
+    b.onclick = () => { DIAG[k] = !DIAG[k]; b.textContent = label + ": " + (DIAG[k] ? "on" : "off"); };
+    bar.appendChild(b);
+  });
+  [["grain", ".grain", "Grain"], ["vignette", "#vignette", "Vignette"]].forEach(([k, sel, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label + ": on";
+    b.style.cssText = "font:12px sans-serif;padding:5px 10px;border-radius:999px;border:1px solid #fff;background:rgba(20,12,40,.55);color:#fff;cursor:pointer";
+    b.onclick = () => {
+      const el = document.querySelector(sel);
+      const off = el.style.display === "none";
+      el.style.display = off ? "" : "none";
+      b.textContent = label + ": " + (off ? "on" : "off");
+    };
+    bar.appendChild(b);
+  });
+  document.body.appendChild(bar);
+}
 function draw(t) {
   if (bloomThisFrame) {
     bloomCtx.clearRect(0, 0, bloomCanvas.width, bloomCanvas.height);
@@ -1336,17 +1364,19 @@ function draw(t) {
   drawMoon(t);
   drawShootingStars();
   drawBirds(lastDt, t);
-  drawFog(t, lastDt);
+  if (DIAG.fog) drawFog(t, lastDt);
   drawLakeReflect(t);
   drawFireflies(t);
   if (rainOn) drawRain(lastDt);
   drawTreeLayer();
   drawCharGL(t);
   drawGrassGL(t);
-  if (bloomThisFrame) compositeBloom();
+  if (bloomThisFrame && DIAG.bloom) compositeBloom();
   /* Grade màu toàn cảnh theo thời khắc — nước phim riêng từng buổi */
-  ctx.fillStyle = css(cur.grade, cur.gradeA);
-  ctx.fillRect(0, 0, W, H);
+  if (DIAG.grade) {
+    ctx.fillStyle = css(cur.grade, cur.gradeA);
+    ctx.fillRect(0, 0, W, H);
+  }
 }
 
 /* ===== v20: Cánh hoa WebGL2 (SakuraGPU, file js/sakura-gl.js) =====
