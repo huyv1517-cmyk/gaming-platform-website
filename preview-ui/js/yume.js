@@ -309,10 +309,10 @@ function compositeBloom() {
    SKY (fallback) để không bao giờ hiện khung trắng.
    ============================================================ */
 const PLATES = {
-  dawn:   "../yume/assets/plates/plate-dawn.webp",
-  day:    "../yume/assets/plates/plate-day.webp",
-  sunset: "../yume/assets/plates/plate-sunset.webp",
-  night:  "../yume/assets/plates/plate-night.webp"
+  dawn:   "assets/plates/plate-dawn.webp",
+  day:    "assets/plates/plate-day.webp",
+  sunset: "assets/plates/plate-sunset.webp",
+  night:  "assets/plates/plate-night.webp"
 };
 const PLATE_W = 1920, PLATE_H = 1280;
 const plateImgs = {};
@@ -330,10 +330,10 @@ function plateReady(name) {
    Nạp song song với PLATES để vẽ ĐÈ LÊN các hiệu ứng: sao, hoa,
    gợn, mưa... ở phía sau cây bị cây che đúng như thật. */
 const TREES = {
-  dawn:   "../yume/assets/plates/tree-dawn.webp",
-  day:    "../yume/assets/plates/tree-day.webp",
-  sunset: "../yume/assets/plates/tree-sunset.webp",
-  night:  "../yume/assets/plates/tree-night.webp"
+  dawn:   "assets/plates/tree-dawn.webp",
+  day:    "assets/plates/tree-day.webp",
+  sunset: "assets/plates/tree-sunset.webp",
+  night:  "assets/plates/tree-night.webp"
 };
 const treeImgs = {};
 /* Lớp cây cũng nạp theo yêu cầu cùng pha với plate (v9). */
