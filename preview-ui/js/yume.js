@@ -129,25 +129,25 @@ const SKY = {
     top: "#6a7fd7", mid: "#f5a8c0", bottom: "#ffd9a8",
     sun: "#ffd09a", far: "#7d68b0", hill: "#4f9e63",
     sunT: 0.16, nightF: 0.12, moonF: 0, sunsetF: 0.45,
-    grade: [255, 170, 200], gradeA: 0.07
+    grade: [255, 170, 200], gradeA: 0.035
   },
   day: {
     top: "#2f9dff", mid: "#7ec8ff", bottom: "#e2f7ff",
     sun: "#fff3ae", far: "#6f9fd8", hill: "#2fa84f",
     sunT: 0.5, nightF: 0, moonF: 0, sunsetF: 0,
-    grade: [140, 210, 255], gradeA: 0.05
+    grade: [140, 210, 255], gradeA: 0.025
   },
   sunset: {
     top: "#3d2f6e", mid: "#d6507a", bottom: "#ffb26b",
     sun: "#ff9448", far: "#553a6e", hill: "#2f7a44",
     sunT: 0.84, nightF: 0.3, moonF: 0, sunsetF: 1,
-    grade: [255, 150, 60], gradeA: 0.12
+    grade: [255, 150, 60], gradeA: 0.06
   },
   night: {
     top: "#04061c", mid: "#101736", bottom: "#2a2757",
     sun: "#f4f1de", far: "#182040", hill: "#12351f",
     sunT: 0.5, nightF: 1, moonF: 1, sunsetF: 0,
-    grade: [70, 90, 190], gradeA: 0.13
+    grade: [70, 90, 190], gradeA: 0.065
   }
 };
 const cur = {
@@ -627,9 +627,9 @@ let rainOn = false;
 
 /* ---------- Sương trôi qua thung lũng ---------- */
 const fogBands = [
-  { fx: 0.15, fy: 0.585, w: 0.75, sp: 0.006, a: 0.10 },
-  { fx: 0.6, fy: 0.66, w: 0.9, sp: -0.004, a: 0.08 },
-  { fx: 0.35, fy: 0.76, w: 0.65, sp: 0.005, a: 0.07 }
+  { fx: 0.15, fy: 0.585, w: 0.75, sp: 0.006, a: 0.06 },
+  { fx: 0.6, fy: 0.66, w: 0.9, sp: -0.004, a: 0.05 },
+  { fx: 0.35, fy: 0.76, w: 0.65, sp: 0.005, a: 0.045 }
 ];
 
 /* ============================================================
@@ -1352,6 +1352,17 @@ if (DIAG.on) {
     };
     bar.appendChild(b);
   });
+  const srcBox = document.createElement("span");
+  srcBox.style.cssText = "font:11px monospace;padding:5px 10px;border-radius:8px;background:rgba(20,12,40,.55);color:#ffe9a8";
+  srcBox.textContent = "sources: —";
+  bar.appendChild(srcBox);
+  setInterval(() => {
+    if (window.__yumeSources) {
+      const o = window.__yumeSources();
+      srcBox.textContent = "sources: " + Object.keys(o)
+        .filter((k) => o[k].on).map((k) => k + "=" + o[k].sources).join(" ") || "sources: none";
+    }
+  }, 500);
   document.body.appendChild(bar);
 }
 function draw(t) {
