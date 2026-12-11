@@ -138,7 +138,9 @@
       },
       stop() { if (el) el.pause(); },
       /* Master Pause dùng: chỉ dừng file, KHÔNG đụng trạng thái cảnh/kênh */
-      pauseFiles() { if (el) el.pause(); }
+      pauseFiles() { if (el) el.pause(); },
+      state() { return !el ? 'off' : (el.paused ? 'paused' : 'playing'); },
+      srcCount() { return el ? 1 : 0; }
     };
   }
   /* Kênh Rain = file mưa + đồng bộ mưa hình trong cảnh */
@@ -147,7 +149,9 @@
     return {
       start() { sceneSync('rain', true); base.start(); },
       stop() { base.stop(); sceneSync('rain', false); },
-      pauseFiles() { base.pauseFiles(); }
+      pauseFiles() { base.pauseFiles(); },
+      state() { return base.state(); },
+      srcCount() { return base.srcCount(); }
     };
   }
 
@@ -281,7 +285,13 @@
         setLabel();
       },
       /* Master Pause dùng: chỉ dừng file, giữ nguyên vị trí playlist */
-      pauseFiles() { paused = true; if (decks) decks.forEach((d) => d.el.pause()); }
+      pauseFiles() { paused = true; if (decks) decks.forEach((d) => d.el.pause()); },
+      state() {
+        if (!playing) return 'off';
+        if (paused || !decks || decks.every((d) => d.el.paused)) return 'paused';
+        return 'playing';
+      },
+      srcCount() { return decks ? decks.filter((d) => !d.el.paused).length : 0; }
     };
   }
 
@@ -339,10 +349,14 @@
             src.connect(lp); lp.connect(out);
             src.start();
             nodes = [src, lp];
-            this._srcCount = 1;
           },
-          stop() { running = false; stopNodes(nodes); nodes = []; this._srcCount = 0; },
-          pauseFiles() { /* Master Pause suspend AudioContext là đủ, một nguồn duy nhất */ }
+          stop() { running = false; stopNodes(nodes); nodes = []; },
+          pauseFiles() { /* Master Pause suspend AudioContext là đủ, một nguồn duy nhất */ },
+          state() {
+            if (!running) return 'off';
+            return (actx && actx.state === 'running') ? 'playing' : 'held';
+          },
+          srcCount() { return running ? 1 : 0; }
         };
       }
     }
@@ -711,13 +725,24 @@
   });
 
   /* Chẩn đoán nguồn đang phát từng kênh (QA lỗi trùng lớp audio) */
+  /* Counter = trạng thái PHÁT THẬT, không phải node còn tồn tại:
+     playing = đang ra tiếng; paused = file đã pause; held = nguồn
+     noise còn giữ nhưng AudioContext đang suspended (im lặng);
+     sources = số nguồn đang phát thật của kênh. */
   window.__yumeSources = function () {
-    const out = {};
+    const out = {
+      ctx: actx ? actx.state : 'none',
+      masterPlaying: masterPlaying,
+      masterGain: masterGain ? +masterGain.gain.value.toFixed(2) : null,
+      channels: {}
+    };
     CHANNELS.forEach((ch) => {
-      let n = 0;
-      if (ch.inst && ch.inst._srcCount !== undefined) n = ch.inst._srcCount;
-      else if (ch.on && ch.inst) n = 1;
-      out[ch.id] = { on: ch.on, sources: n };
+      const st = ch.inst && ch.inst.state ? ch.inst.state() : 'off';
+      out.channels[ch.id] = {
+        on: ch.on,
+        state: st,
+        sources: st === 'playing' && ch.inst.srcCount ? ch.inst.srcCount() : 0
+      };
     });
     return out;
   };

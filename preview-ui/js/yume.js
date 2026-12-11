@@ -347,11 +347,17 @@ const ASSET_V = 44;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 t�
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
+    img.onerror = function () {
+      if (!img.dataset.retried) { img.dataset.retried = "1"; img.src = PLATES[name]; }
+    };
     img.src = PLATES[name] + "?v=" + ASSET_V;
     plateImgs[name] = img;
   }
   if (TREES[name] && !treeImgs[name]) {
     const tImg = new Image();
+    tImg.onerror = function () {
+      if (!tImg.dataset.retried) { tImg.dataset.retried = "1"; tImg.src = TREES[name]; }
+    };
     tImg.src = TREES[name] + "?v=" + ASSET_V;
     treeImgs[name] = tImg;
   }
@@ -1357,11 +1363,19 @@ if (DIAG.on) {
   srcBox.textContent = "sources: —";
   bar.appendChild(srcBox);
   setInterval(() => {
+    let txt = "";
     if (window.__yumeSources) {
       const o = window.__yumeSources();
-      srcBox.textContent = "sources: " + Object.keys(o)
-        .filter((k) => o[k].on).map((k) => k + "=" + o[k].sources).join(" ") || "sources: none";
+      const act = Object.keys(o.channels).filter((k) => o.channels[k].on)
+        .map((k) => k + "=" + o.channels[k].state + "(" + o.channels[k].sources + ")").join(" ");
+      txt = "ctx=" + o.ctx + " master=" + (o.masterPlaying ? "playing" : "paused") +
+            " gain=" + o.masterGain + " | " + (act || "no channel on");
     }
+    txt += " | phase=" + platePhase +
+      " plates=" + Object.keys(PLATES).map((n) => n + ":" + (plateReady(n) ? "ok" : "..")).join(",") +
+      " char=" + (charCur.texBody && charCur.texHair ? "ok" : "..") +
+      " petals=" + (petalLayer ? "ok" : "..");
+    srcBox.textContent = txt;
   }, 500);
   document.body.appendChild(bar);
 }
