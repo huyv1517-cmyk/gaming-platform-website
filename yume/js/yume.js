@@ -129,25 +129,25 @@ const SKY = {
     top: "#6a7fd7", mid: "#f5a8c0", bottom: "#ffd9a8",
     sun: "#ffd09a", far: "#7d68b0", hill: "#4f9e63",
     sunT: 0.16, nightF: 0.12, moonF: 0, sunsetF: 0.45,
-    grade: [255, 170, 200], gradeA: 0.07
+    grade: [255, 170, 200], gradeA: 0.035
   },
   day: {
     top: "#2f9dff", mid: "#7ec8ff", bottom: "#e2f7ff",
     sun: "#fff3ae", far: "#6f9fd8", hill: "#2fa84f",
     sunT: 0.5, nightF: 0, moonF: 0, sunsetF: 0,
-    grade: [140, 210, 255], gradeA: 0.05
+    grade: [140, 210, 255], gradeA: 0.025
   },
   sunset: {
     top: "#3d2f6e", mid: "#d6507a", bottom: "#ffb26b",
     sun: "#ff9448", far: "#553a6e", hill: "#2f7a44",
     sunT: 0.84, nightF: 0.3, moonF: 0, sunsetF: 1,
-    grade: [255, 150, 60], gradeA: 0.12
+    grade: [255, 150, 60], gradeA: 0.06
   },
   night: {
     top: "#04061c", mid: "#101736", bottom: "#2a2757",
     sun: "#f4f1de", far: "#182040", hill: "#12351f",
     sunT: 0.5, nightF: 1, moonF: 1, sunsetF: 0,
-    grade: [70, 90, 190], gradeA: 0.13
+    grade: [70, 90, 190], gradeA: 0.065
   }
 };
 const cur = {
@@ -343,15 +343,21 @@ function treeReady(name) {
 }
 /* Nạp plate + lớp cây của MỘT pha theo yêu cầu (v9): gọi lặp lại
    an toàn — pha nào đã có ảnh rồi thì bỏ qua, không nạp lại. */
-const ASSET_V = 44;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
+const ASSET_V = 45;  /* khai báo TRƯỚC mọi điểm dùng — bản v31 từng chết loader vì khai báo sau lời gọi boot (TDZ) */
 function loadPhaseAssets(name) {
   if (PLATES[name] && !plateImgs[name]) {
     const img = new Image();
+    img.onerror = function () {
+      if (!img.dataset.retried) { img.dataset.retried = "1"; img.src = PLATES[name]; }
+    };
     img.src = PLATES[name] + "?v=" + ASSET_V;
     plateImgs[name] = img;
   }
   if (TREES[name] && !treeImgs[name]) {
     const tImg = new Image();
+    tImg.onerror = function () {
+      if (!tImg.dataset.retried) { tImg.dataset.retried = "1"; tImg.src = TREES[name]; }
+    };
     tImg.src = TREES[name] + "?v=" + ASSET_V;
     treeImgs[name] = tImg;
   }
@@ -627,9 +633,9 @@ let rainOn = false;
 
 /* ---------- Sương trôi qua thung lũng ---------- */
 const fogBands = [
-  { fx: 0.15, fy: 0.585, w: 0.75, sp: 0.006, a: 0.10 },
-  { fx: 0.6, fy: 0.66, w: 0.9, sp: -0.004, a: 0.08 },
-  { fx: 0.35, fy: 0.76, w: 0.65, sp: 0.005, a: 0.07 }
+  { fx: 0.15, fy: 0.585, w: 0.75, sp: 0.006, a: 0.06 },
+  { fx: 0.6, fy: 0.66, w: 0.9, sp: -0.004, a: 0.05 },
+  { fx: 0.35, fy: 0.76, w: 0.65, sp: 0.005, a: 0.045 }
 ];
 
 /* ============================================================
@@ -674,16 +680,17 @@ function initStars() {
 initStars();
 function starTwinkle(t) {
   if (cur.nightF < 0.04) return;
-  const stride = qLevel >= 2 ? 2 : 1;
+  /* Preview sửa sao chớp: vẽ MỌI sao mỗi frame (bỏ stride cách
+     frame gây chớp tắt/bật 30Hz ở qLevel>=2), alpha dao động
+     hẹp + nhịp chậm để nhấp nháy nhẹ, mượt, ổn định vị trí. */
   for (let i = 0; i < twinkleStars.length; i++) {
-    if (stride > 1 && (i + frameNo) % stride !== 0) continue;
     const s = twinkleStars[i];
-    const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.p);
-    const a = cur.nightF * (0.12 + 0.88 * tw * tw);
+    const tw = 0.5 + 0.5 * Math.sin(t * s.sp * 0.55 + s.p);
+    const a = cur.nightF * (0.38 + 0.62 * tw * tw);
     if (a < 0.03) continue;
     const x = plateX(s.fx), y = plateY(s.fy);
     if (s.bright) {
-      const sz = 9 + tw * 6;
+      const sz = 10 + tw * 3;
       ctx.save();
       ctx.globalAlpha = a;
       ctx.drawImage(spriteStar, x - sz, y - sz, sz * 2, sz * 2);
@@ -1326,6 +1333,54 @@ function update(dt, t) {
    ứng phía sau cây bị cây che) → HOA (v10: PO chốt hoa KHÔNG
    bị cây che — hoa vẽ sau lớp cây) → nhân vật → các lớp phủ
    cuối (bloom, grade). Mọi lớp đều neo theo toạ độ tranh. */
+/* Chẩn đoán lớp trắng mờ (preview): ?diag=1 hiện nút bật/tắt
+   fog / grade / bloom / grain / vignette để xác định nguyên nhân. */
+const DIAG = { on: /[?&]diag=1/.test(location.search), fog: false, grade: false, bloom: false };
+/* Grain + Vignette tắt mặc định cùng Fog/Grade/Bloom (anh Huy: "off hết thì đẹp") */
+document.querySelectorAll(".grain, #vignette").forEach((el) => { el.style.display = "none"; });
+if (DIAG.on) {
+  const bar = document.createElement("div");
+  bar.style.cssText = "position:fixed;left:10px;top:64px;z-index:60;display:flex;gap:6px;flex-wrap:wrap";
+  [["fog", "Fog"], ["grade", "Grade"], ["bloom", "Bloom"]].forEach(([k, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label + ": off";
+    b.style.cssText = "font:12px sans-serif;padding:5px 10px;border-radius:999px;border:1px solid #fff;background:rgba(20,12,40,.55);color:#fff;cursor:pointer";
+    b.onclick = () => { DIAG[k] = !DIAG[k]; b.textContent = label + ": " + (DIAG[k] ? "on" : "off"); };
+    bar.appendChild(b);
+  });
+  [["grain", ".grain", "Grain"], ["vignette", "#vignette", "Vignette"]].forEach(([k, sel, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label + ": off";
+    b.style.cssText = "font:12px sans-serif;padding:5px 10px;border-radius:999px;border:1px solid #fff;background:rgba(20,12,40,.55);color:#fff;cursor:pointer";
+    b.onclick = () => {
+      const el = document.querySelector(sel);
+      const off = el.style.display === "none";
+      el.style.display = off ? "" : "none";
+      b.textContent = label + ": " + (off ? "on" : "off");
+    };
+    bar.appendChild(b);
+  });
+  const srcBox = document.createElement("span");
+  srcBox.style.cssText = "font:11px monospace;padding:5px 10px;border-radius:8px;background:rgba(20,12,40,.55);color:#ffe9a8";
+  srcBox.textContent = "sources: —";
+  bar.appendChild(srcBox);
+  setInterval(() => {
+    let txt = "";
+    if (window.__yumeSources) {
+      const o = window.__yumeSources();
+      const act = Object.keys(o.channels).filter((k) => o.channels[k].on)
+        .map((k) => k + "=" + o.channels[k].state + "(" + o.channels[k].sources + ")").join(" ");
+      txt = "ctx=" + o.ctx + " master=" + (o.masterPlaying ? "playing" : "paused") +
+            " gain=" + o.masterGain + " | " + (act || "no channel on");
+    }
+    txt += " | phase=" + platePhase +
+      " plates=" + Object.keys(PLATES).map((n) => n + ":" + (plateReady(n) ? "ok" : "..")).join(",") +
+      " char=" + (charCur.texBody && charCur.texHair ? "ok" : "..") +
+      " petals=" + (petalLayer ? "ok" : "..");
+    srcBox.textContent = txt;
+  }, 500);
+  document.body.appendChild(bar);
+}
 function draw(t) {
   if (bloomThisFrame) {
     bloomCtx.clearRect(0, 0, bloomCanvas.width, bloomCanvas.height);
@@ -1333,20 +1388,22 @@ function draw(t) {
   }
   drawPlate(t);
   starTwinkle(t);
-  drawMoon(t);
+  /* drawMoon tắt từ v45: tranh Night mới có sẵn trăng khuyết */
   drawShootingStars();
   drawBirds(lastDt, t);
-  drawFog(t, lastDt);
+  if (DIAG.fog) drawFog(t, lastDt);
   drawLakeReflect(t);
   drawFireflies(t);
   if (rainOn) drawRain(lastDt);
   drawTreeLayer();
   drawCharGL(t);
   drawGrassGL(t);
-  if (bloomThisFrame) compositeBloom();
+  if (bloomThisFrame && DIAG.bloom) compositeBloom();
   /* Grade màu toàn cảnh theo thời khắc — nước phim riêng từng buổi */
-  ctx.fillStyle = css(cur.grade, cur.gradeA);
-  ctx.fillRect(0, 0, W, H);
+  if (DIAG.grade) {
+    ctx.fillStyle = css(cur.grade, cur.gradeA);
+    ctx.fillRect(0, 0, W, H);
+  }
 }
 
 /* ===== v20: Cánh hoa WebGL2 (SakuraGPU, file js/sakura-gl.js) =====

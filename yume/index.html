@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>YUME ゆめ — a small dream world</title>
+<title>YUME preview —  ゆめ — a small dream world</title>
 <meta name="description" content="YUME ゆめ — a dreamy anime world drawn entirely with code. Drift through dawn, day, sunset and night.">
-<link rel="stylesheet" href="css/style.css?v=12">
-<link rel="stylesheet" href="css/responsive.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/responsive.css?v=p4">
 <style>
   /* v20: lớp cánh hoa WebGL2 (SakuraGPU) — nằm trên canvas cảnh
      nhưng dưới vignette (z 5), grain (6) và UI (10); filter do
@@ -74,8 +74,8 @@
 
     <!-- v44: Âm thanh mở bảng căn giữa; Ẩn giao diện để ngắm cảnh -->
     <div class="ui-tools">
-      <button type="button" id="soundPanelBtn" class="ui-tool-btn" aria-expanded="false" aria-controls="mixerPanel">Âm thanh</button>
-      <button type="button" id="hideUiBtn" class="ui-tool-btn">Ẩn giao diện</button>
+      <button type="button" id="soundPanelBtn" class="ui-tool-btn" aria-expanded="false" aria-controls="mixerPanel">Sound</button>
+      <button type="button" id="hideUiBtn" class="ui-tool-btn">Hide UI</button>
     </div>
   </header>
 
@@ -84,7 +84,7 @@
 
   <footer class="ui-bottom">
     <!-- Đổi nhân vật ngồi bên hồ: bấm để xoay vòng, web nhớ lựa chọn -->
-    <button type="button" id="charSwitch" class="char-switch" aria-label="Đổi nhân vật" title="Đổi nhân vật">⇄</button>
+    <button type="button" id="charSwitch" class="char-switch" aria-label="Switch character" title="Switch character">⇄</button>
     <p class="hint">click the lake · drag the clouds · make a wish on the sky</p>
 
     <!-- Chọn thời khắc: bình minh / ngày / hoàng hôn / đêm / tự động theo giờ máy -->
@@ -107,14 +107,14 @@
 
 <!-- Panel YUME Focus: mixer 10 kênh kiểu Defonic, preset, hẹn giờ.
      Nội dung thẻ kênh + preset do js/mixer.js tự dựng vào 2 container. -->
-<section id="mixerPanel" aria-label="Âm thanh và YUME Focus">
+<section id="mixerPanel" aria-label="Sound and YUME Focus">
   <div class="sound-row">
     <div class="sound-group" role="group" aria-label="Sound toggles">
       <button type="button" class="sound-btn" data-sound="music" aria-pressed="false">Music</button>
       <button type="button" class="sound-btn" data-sound="ambience" aria-pressed="false">Ambience</button>
       <button type="button" class="sound-btn" data-sound="rain" aria-pressed="false">Rain</button>
     </div>
-    <button type="button" id="soundPanelClose" class="panel-close" aria-label="Đóng bảng âm thanh" title="Đóng">✕</button>
+    <button type="button" id="soundPanelClose" class="panel-close" aria-label="Close sound panel" title="Close">✕</button>
   </div>
   <div class="mixer-head">
     <span class="mixer-title">YUME <em>Focus</em></span>
@@ -131,8 +131,8 @@
           <option value="60">60 min</option>
         </select>
       </label>
-      <button type="button" id="saveMixBtn" class="mix-save-btn">Lưu mix</button>
-      <button type="button" id="mixerCollapse" class="mixer-collapse" aria-expanded="true" title="Thu gọn panel">⌄</button>
+      <button type="button" id="saveMixBtn" class="mix-save-btn">Save mix</button>
+      <button type="button" id="mixerCollapse" class="mixer-collapse" aria-expanded="true" title="Collapse panel">⌄</button>
     </div>
   </div>
   <span id="mixBadge" class="mix-badge" hidden></span>
@@ -146,18 +146,23 @@
       <span id="ftDisplay" class="ft-display">25:00</span>
       <button type="button" class="ft-mode active" data-pomo="25/5">25/5</button>
       <button type="button" class="ft-mode" data-pomo="50/10">50/10</button>
-      <input type="number" id="ftCustom" min="1" max="240" placeholder="phút" aria-label="Số phút tập trung tuỳ chọn">
+      <label class="ft-field">Focus duration (min)
+        <input type="number" id="ftFocusMin" min="1" max="240" value="25" aria-label="Focus duration in minutes">
+      </label>
+      <label class="ft-field">Break duration (min)
+        <input type="number" id="ftBreakMin" min="1" max="120" value="5" aria-label="Break duration in minutes">
+      </label>
       <button type="button" id="ftStart" class="ft-btn">Start</button>
       <button type="button" id="ftReset" class="ft-btn">Reset</button>
     </div>
   </div>
 </section>
 
-<button type="button" id="showUiBtn">Hiện giao diện</button>
+<button type="button" id="showUiBtn">Show UI</button>
 
-<script src="js/sakura-gl.js?v=27"></script>
-<script src="js/yume.js?v=44"></script>
-<script src="js/mixer.js?v=14"></script>
-<script src="js/ui.js?v=44"></script>
+<script src="js/sakura-gl.js?v=p4"></script>
+<script src="js/yume.js?v=45"></script>
+<script src="js/mixer.js?v=45"></script>
+<script src="js/ui.js?v=45"></script>
 </body>
 </html>

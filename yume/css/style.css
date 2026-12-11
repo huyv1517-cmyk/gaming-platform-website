@@ -681,3 +681,11 @@ body.ui-hidden #showUiBtn { opacity: 1; visibility: visible; }
   #mixerPanel.open { translate: -50% -50%; }
   #mixerPanel .channel-grid { grid-template-columns: repeat(5, 1fr); }
 }
+
+/* Preview: hai trường Focus/Break duration */
+.ft-field { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: rgba(255,255,255,0.85); }
+.ft-field input {
+  width: 58px; font-family: inherit; font-size: 0.82rem; color: #fff;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 999px; padding: 6px 10px;
+}
