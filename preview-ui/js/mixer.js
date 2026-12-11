@@ -422,6 +422,9 @@
     activePreset = p.name;
     document.querySelectorAll('.preset-chip').forEach((c) =>
       c.classList.toggle('active', c.dataset.preset === p.name));
+    const badge = document.getElementById('mixBadge');
+    if (badge) badge.hidden = true;
+    restoredPending = false;
     showToast('Preset: ' + p.name);
   }
 
